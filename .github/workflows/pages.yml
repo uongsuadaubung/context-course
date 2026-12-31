@@ -84,9 +84,28 @@ jobs:
           export PAGES_REPO_NAME="${GITHUB_REPOSITORY#*/}"
           python - <<'PY'
           import os
+          from html import escape
           from pathlib import Path
 
           repo_name = os.environ["PAGES_REPO_NAME"]
+          courses = {}
+          for language in ("en", "vi"):
+              entries = []
+              pending_local = None
+              pending_title = None
+              for line in Path("units", language, "_toctree.yml").read_text(encoding="utf-8-sig").splitlines():
+                  value = line.strip()
+                  if value.startswith("- local:"):
+                      if pending_local is not None:
+                          entries.append((pending_local, pending_title or pending_local))
+                      pending_local = value.split(":", 1)[1].strip().strip("\"'")
+                      pending_title = None
+                  elif pending_local is not None and value.startswith("title:"):
+                      pending_title = value.split(":", 1)[1].strip().strip("\"'")
+              if pending_local is not None:
+                  entries.append((pending_local, pending_title or pending_local))
+              courses[language] = entries
+
           for path in Path("_site").rglob("*"):
               if not path.is_file():
                   continue
@@ -101,6 +120,26 @@ jobs:
               relative = path.relative_to("_site")
               if path.suffix == ".html" and relative.parts[0] in ("en", "vi"):
                   language = relative.parts[0]
+                  route_parts = list(relative.parts[1:])
+                  if route_parts and route_parts[-1] == "index.html":
+                      route_parts.pop()
+                  elif route_parts and route_parts[-1].endswith(".html"):
+                      route_parts[-1] = route_parts[-1][:-5]
+                  route = "/".join(route_parts)
+                  entries = courses[language]
+                  current = next((i for i, entry in enumerate(entries) if entry[0] == route), None)
+                  previous = entries[current - 1] if current is not None and current > 0 else None
+                  following = entries[current + 1] if current is not None and current + 1 < len(entries) else None
+                  navigation = '<nav class="lesson-nav" aria-label="Lesson navigation">'
+                  previous_label = "← Bài trước" if language == "vi" else "← Previous lesson"
+                  if previous:
+                      navigation += f'<a class="lesson-nav-card previous" href="/{repo_name}/{language}/{previous[0]}"><span>{previous_label}</span><strong>{escape(previous[1])}</strong></a>'
+                  else:
+                      navigation += '<span></span>'
+                  if following:
+                      next_label = "Bài tiếp theo →" if language == "vi" else "Next lesson →"
+                      navigation += f'<a class="lesson-nav-card next" href="/{repo_name}/{language}/{following[0]}"><span>{next_label}</span><strong>{escape(following[1])}</strong></a>'
+                  navigation += "</nav>"
                   header = f'''<!doctype html>
           <html lang="{language}">
           <head>
@@ -120,6 +159,7 @@ jobs:
             <div class="course-shell"><main class="doc-content">
           '''
                   content = header + content + "\n</main></div></body></html>\n"
+                  content = content.replace("</main>", navigation + "</main>")
               path.write_text(content, encoding="utf-8")
           PY
 
