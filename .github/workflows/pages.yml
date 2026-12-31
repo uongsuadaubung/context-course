@@ -145,6 +145,29 @@ jobs:
                       active = ' aria-current="page"' if index == current else ""
                       sidebar += f'<a class="sidebar-link{" active" if index == current else ""}" href="/{repo_name}/{language}/{local}"{active}>{escape(title)}</a>'
                   sidebar += "</nav></aside>"
+                  theme_script = """<script>
+          (() => {
+            const root = document.documentElement;
+            const saved = localStorage.getItem("context-course-theme");
+            root.dataset.theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            window.addEventListener("DOMContentLoaded", () => {
+              const button = document.getElementById("theme-toggle");
+              const sync = () => {
+                const dark = root.dataset.theme === "dark";
+                button.setAttribute("aria-pressed", String(dark));
+                button.setAttribute("aria-label", dark ? "Bật giao diện sáng" : "Bật giao diện tối");
+                button.querySelector(".theme-icon").textContent = dark ? "☀" : "☾";
+                button.querySelector(".theme-label").textContent = dark ? "Giao diện sáng" : "Giao diện tối";
+              };
+              sync();
+              button.addEventListener("click", () => {
+                root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+                localStorage.setItem("context-course-theme", root.dataset.theme);
+                sync();
+              });
+            });
+          })();
+          </script>"""
                   navigation = '<nav class="lesson-nav" aria-label="Lesson navigation">'
                   previous_label = "← Bài trước" if language == "vi" else "← Previous lesson"
                   if previous:
@@ -162,6 +185,7 @@ jobs:
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <title>Khóa học Context</title>
             <link rel="stylesheet" href="/{repo_name}/pages.css">
+            {theme_script}
           </head>
           <body>
             <header class="course-header">
@@ -170,6 +194,7 @@ jobs:
                 <a href="/{repo_name}/vi/unit0/introduction">Tiếng Việt</a>
                 <a href="/{repo_name}/en/unit0/introduction">English</a>
               </nav>
+              <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" aria-label="Bật giao diện tối"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Giao diện tối</span></button>
             </header>
             <div class="course-shell"><div class="course-layout">{sidebar}<main class="doc-content">
           '''
