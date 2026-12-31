@@ -64,6 +64,7 @@ jobs:
           mkdir -p _site
           cp -a build/context-course/main/en _site/en
           cp -a build/context-course/main/vi _site/vi
+          cp pages.css _site/pages.css
           touch _site/.nojekyll
           cat > _site/index.html <<'EOF'
           <!doctype html>
@@ -97,6 +98,28 @@ jobs:
                   old = f"/docs/context-course/main/{language}"
                   new = f"/{repo_name}/{language}"
                   content = content.replace(old, new)
+              relative = path.relative_to("_site")
+              if path.suffix == ".html" and relative.parts[0] in ("en", "vi"):
+                  language = relative.parts[0]
+                  header = f'''<!doctype html>
+          <html lang="{language}">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Khóa học Context</title>
+            <link rel="stylesheet" href="/{repo_name}/pages.css">
+          </head>
+          <body>
+            <header class="course-header">
+              <a class="course-brand" href="/{repo_name}/{language}/unit0/introduction">Khóa học Context</a>
+              <nav class="course-languages" aria-label="Language">
+                <a href="/{repo_name}/vi/unit0/introduction">Tiếng Việt</a>
+                <a href="/{repo_name}/en/unit0/introduction">English</a>
+              </nav>
+            </header>
+            <div class="course-shell"><main class="doc-content">
+          '''
+                  content = header + content + "\n</main></div></body></html>\n"
               path.write_text(content, encoding="utf-8")
           PY
 
