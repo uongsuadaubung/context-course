@@ -77,6 +77,29 @@ jobs:
           </html>
           EOF
 
+      - name: Fix asset and page URLs for project Pages
+        shell: bash
+        run: |
+          export PAGES_REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          repo_name = os.environ["PAGES_REPO_NAME"]
+          for path in Path("_site").rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  content = path.read_text(encoding="utf-8")
+              except (UnicodeDecodeError, OSError):
+                  continue
+              for language in ("en", "vi"):
+                  old = f"/docs/context-course/main/{language}"
+                  new = f"/{repo_name}/{language}"
+                  content = content.replace(old, new)
+              path.write_text(content, encoding="utf-8")
+          PY
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
