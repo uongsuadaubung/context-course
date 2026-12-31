@@ -1,0 +1,168 @@
+# Tự xây dựng plugin
+
+Trong bài này, ta đóng gói bộ công cụ xử lý văn bản thành plugin để dùng với Claude Code, Codex, OpenCode và Pi. Plugin cung cấp skill phân tích văn bản, trích từ khóa và đánh giá độ khó khi đọc.
+
+## Cấu trúc dự án plugin
+
+Plugin sẽ gồm ba skill cùng metadata và hướng dẫn cài đặt. Claude Code và Codex dùng thư mục manifest riêng; OpenCode dùng module plugin; Pi đóng gói qua package.
+
+```text
+text-processor-plugin/
+├── .claude-plugin/plugin.json
+├── .codex-plugin/plugin.json
+├── skills/
+│   ├── analyze-text/SKILL.md
+│   ├── extract-keywords/SKILL.md
+│   └── check-reading-level/SKILL.md
+├── .mcp.json
+└── README.md
+```
+
+Tạo thư mục và tệp khung:
+```bash
+mkdir -p text-processor-plugin/skills/{analyze-text,extract-keywords,check-reading-level}
+cd text-processor-plugin
+mkdir -p .claude-plugin .codex-plugin
+touch .claude-plugin/plugin.json .codex-plugin/plugin.json .mcp.json README.md
+```
+
+## Bước 1: Viết skill
+
+### Skill 1: Phân tích văn bản
+
+Tạo `skills/analyze-text/SKILL.md`:
+```markdown
+---
+name: "analyze-text"
+description: "Analyze text for word count, character count, sentence count, and readability. Use when users ask to inspect or summarize text statistics."
+---
+
+# Analyze Text
+
+## Khi nào dùng
+- Người dùng muốn biết số từ, ký tự hoặc câu.
+- Người dùng muốn số liệu thống kê văn bản.
+
+## Cách dùng
+1. Lấy văn bản cần phân tích.
+2. Dùng MCP tool `analyze_text` nếu có; nếu không, tính số liệu trực tiếp.
+3. Trình bày kết quả ngắn gọn.
+
+## Ví dụ
+Với “Hello world. This is a test.”, nêu số từ, ký tự và câu.
+```
+
+### Skill 2: Trích từ khóa
+
+Tạo `skills/extract-keywords/SKILL.md`:
+```markdown
+---
+name: "extract-keywords"
+description: "Find the most important or frequent keywords in text. Use when users ask for article keywords, themes, or recurring terms."
+---
+
+# Extract Keywords
+
+## Khi nào dùng
+- Người dùng muốn tìm từ khóa hoặc chủ đề chính.
+- Người dùng muốn biết những từ nào lặp lại nhiều.
+
+## Cách dùng
+1. Lấy văn bản và số lượng từ khóa mong muốn (mặc định 5).
+2. Gọi MCP tool `extract_keywords` nếu có; nếu không, bỏ từ dừng và đếm tần suất.
+3. Trả danh sách kèm tần suất và ngữ cảnh ngắn.
+
+## Ví dụ
+Phân tích đoạn bài viết, đưa ra 5 từ khóa phổ biến nhất.
+```
+
+### Skill 3: Đánh giá độ khó khi đọc
+
+Tạo `skills/check-reading-level/SKILL.md`:
+```markdown
+---
+name: "check-reading-level"
+description: "Estimate the reading difficulty of text and suggest an audience level. Use when users ask whether text is easy to read or suitable for a grade level."
+---
+
+# Check Reading Level
+
+## Khi nào dùng
+- Người dùng hỏi văn bản phù hợp với trình độ nào.
+- Người dùng muốn đánh giá độ dễ đọc.
+
+## Cách dùng
+1. Lấy toàn bộ văn bản.
+2. Dùng MCP tool `check_reading_level` nếu có.
+3. Giải thích đây là ước lượng, không phải đánh giá chính thức.
+4. Đề xuất cách làm câu và từ vựng đơn giản hơn nếu được yêu cầu.
+```
+
+## Bước 2: Tạo điểm vào plugin
+
+Với Claude Code, tạo `.claude-plugin/plugin.json`:
+```json
+{
+  "name": "text-processor-plugin",
+  "version": "1.0.0",
+  "description": "Skills for analyzing text, extracting keywords, and checking reading level"
+}
+```
+
+Với Codex, tạo `.codex-plugin/plugin.json`:
+```json
+{
+  "name": "text-processor-plugin",
+  "version": "1.0.0",
+  "description": "Text processing skills and MCP tools",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": { "displayName": "Text Processor" }
+}
+```
+
+Đặt MCP server tùy chọn trong `.mcp.json`:
+```json
+{
+  "mcpServers": {
+    "text-processor": {
+      "url": "https://YOUR-USERNAME-text-processor-mcp.hf.space/gradio_api/mcp/"
+    }
+  }
+}
+```
+
+## Bước 3: Tạo README cho người dùng
+
+README cần mô tả plugin, các skill, nền tảng được hỗ trợ, MCP server liên quan, cách cài đặt và cách thiết lập bí mật. Nêu rõ skill hoạt động độc lập nhưng MCP server bổ sung xử lý văn bản trực tiếp.
+
+## Bước 4: Kiểm thử plugin
+
+Kiểm tra cấu trúc, rồi thử từng skill bằng prompt rõ và prompt tự nhiên. Claude Code có thể nạp thư mục cục bộ bằng `--plugin-dir`; Codex dùng local marketplace. Xác nhận skill được tìm thấy, mô tả kích hoạt đúng và MCP tool hiển thị nếu đã cấu hình.
+
+## Cấu trúc plugin hoàn chỉnh
+
+```text
+text-processor-plugin/
+├── .claude-plugin/plugin.json
+├── .codex-plugin/plugin.json
+├── skills/
+│   ├── analyze-text/SKILL.md
+│   ├── extract-keywords/SKILL.md
+│   └── check-reading-level/SKILL.md
+├── .mcp.json
+└── README.md
+```
+
+## Thực hành tốt
+
+- Mỗi skill tập trung vào một nhiệm vụ.
+- Mô tả cụ thể để tác nhân biết lúc nào kích hoạt.
+- Đặt đúng manifest theo nền tảng; giữ thành phần ở thư mục gốc plugin.
+- Dùng biến môi trường cho bí mật, không ghi cứng API key.
+- Kiểm thử cục bộ trước khi chia sẻ.
+- Ghi rõ quyền truy cập, dependency và cách gỡ plugin.
+
+## Ý chính
+
+Plugin gom skill và cấu hình liên quan vào gói dễ cài, nhưng cấu trúc tùy nền tảng. Claude Code và Codex dùng manifest; OpenCode dùng module code; Pi dùng package. Các skill nên cụ thể, có thể kiểm thử và mô tả rõ ràng.

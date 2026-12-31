@@ -1,0 +1,108 @@
+# Thực hành: Quy trình nhiều tác nhân
+
+Trong dự án này, bạn thiết lập quy trình chất lượng code dùng tác nhân con chuyên biệt cho nghiên cứu, triển khai và review. Mục tiêu là chia việc an toàn, giới hạn quyền và để tác nhân cha tổng hợp kết quả.
+
+## Thiết lập dự án
+
+Tạo repo thử nghiệm và các thư mục agent:
+```bash
+mkdir multi-agent-workflow
+cd multi-agent-workflow
+git init
+mkdir -p .claude/agents .codex/agents
+```
+
+Tạo các tệp chỉ dẫn dự án, cấu hình agent và ví dụ code nhỏ để thử quy trình.
+
+## Bước 1: Định nghĩa agent tùy chỉnh
+
+Trong Claude Code, tạo Markdown agent trong `.claude/agents/`. Ví dụ agent review chỉ đọc:
+
+```markdown
+---
+name: code-reviewer
+description: Review code changes for correctness, security, and maintainability.
+tools: Read, Grep, Glob
+---
+
+Review the requested code or diff. Do not modify files.
+Report only actionable findings with file, line, severity, and reasoning.
+If you find no issues, say so and mention what you reviewed.
+```
+
+Tạo thêm agent nghiên cứu và agent triển khai với phạm vi công cụ phù hợp. Trong Codex, tạo agent TOML tương đương trong `.codex/agents/`, cấu hình tên, mô tả, chỉ dẫn và quyền.
+
+## Bước 2: Định nghĩa chính sách dự án
+
+Tạo `CLAUDE.md` hoặc chỉ dẫn tương ứng cho tác nhân:
+
+```markdown
+# Code Quality Pipeline
+
+- Delegate independent research and review tasks to subagents.
+- Do not let multiple agents edit the same file at once.
+- Review all subagent changes before accepting them.
+- Report commands run, failures, and remaining risks.
+- Never commit secrets or bypass project checks.
+```
+
+### Kiến trúc
+
+Tác nhân cha điều phối; agent nghiên cứu đọc tài liệu; agent triển khai sửa code; agent review chỉ đọc. Mỗi giai đoạn nhận đầu vào tối thiểu và trả kết quả có cấu trúc.
+
+### Khi nào kích hoạt quy trình
+
+**Trước khi triển khai:** nghiên cứu yêu cầu và điểm ảnh hưởng. **Trong khi triển khai:** giao phần việc độc lập, tránh cùng sửa một tệp. **Trước khi gộp:** review diff, kiểm tra bảo mật và xác nhận các bước kiểm thử.
+
+### Ví dụ: Thêm hệ thống thanh toán
+
+1. Agent nghiên cứu đọc luồng đơn hàng và chính sách bảo mật.
+2. Agent triển khai thêm phần tích hợp thanh toán.
+3. Agent review kiểm tra lỗi, rò rỉ bí mật và xử lý thất bại.
+4. Agent cha hợp nhất góp ý và xác nhận trạng thái cuối.
+
+## Bước 3: Chạy pipeline
+
+Yêu cầu tác nhân phân tích nhiệm vụ, giao các phần độc lập và chờ kết quả. Ví dụ:
+
+```text
+Add payment support to this project.
+First ask a research agent to map the checkout flow and constraints.
+Then delegate implementation. Before accepting changes, run an independent read-only review.
+Summarize changed files, checks run, and unresolved issues.
+```
+
+Kiểm tra tác nhân con nhận đúng tệp/ngữ cảnh, không vượt quyền và báo kết quả đủ để tác nhân cha review.
+
+## Bước 4: Ví dụ fan-out
+
+Cho nhiều agent đọc độc lập cùng yêu cầu nhưng tập trung vào các miền khác nhau — kiến trúc, bảo mật và kiểm thử. Chờ tất cả hoàn tất, gộp phát hiện và loại bỏ điểm trùng trước khi quyết định sửa.
+
+## Bước 5: Mô hình review pipeline
+
+```text
+Yêu cầu → Nghiên cứu → Triển khai → Review độc lập → Tác nhân cha tổng hợp
+```
+
+Không để agent review tự sửa thay đổi đang review; nếu cần sửa, tác nhân triển khai nhận phản hồi rồi tạo diff mới để review lại.
+
+## Nâng cao: Tách tự động hóa khỏi ủy quyền
+
+Hook phù hợp cho hành động xác định như chạy formatter hoặc ghi log. Tác nhân con phù hợp cho suy luận, nghiên cứu và công việc cần chuyên môn. Không dùng tác nhân con để thay thế một hook đơn giản, và không giao kiểm tra bảo mật tùy ý cho một bước tự động hóa không thể suy luận.
+
+## Kết quả ví dụ
+
+Báo cáo cuối nên liệt kê thay đổi, phát hiện review theo mức độ, lệnh kiểm tra đã chạy, tác nhân nào tạo kết quả và vấn đề còn tồn tại. Nếu agent không hoàn tất, ghi rõ phần nào chưa được xác minh.
+
+## Thực hành tốt đã áp dụng
+
+- Giao việc độc lập và phạm vi nhỏ.
+- Đặt quyền tối thiểu cho agent review.
+- Tránh chỉnh sửa đồng thời cùng tệp.
+- Đặt timeout và xử lý kết quả không thành công.
+- Dùng worktree khi cần thay đổi song song.
+- Kiểm tra mọi diff trước khi hợp nhất.
+
+## Ý chính
+
+Bạn đã thiết lập pipeline nghiên cứu–triển khai–review với agent riêng và chính sách dự án. Tác nhân con giúp tăng tốc và tạo góc nhìn độc lập khi nhiệm vụ đủ lớn; tác nhân cha vẫn chịu trách nhiệm kiểm tra kết quả, hợp nhất thay đổi và báo cáo rõ giới hạn.

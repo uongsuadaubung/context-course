@@ -1,0 +1,77 @@
+# Công cụ và sandbox chi tiết
+
+Nano Harness cung cấp bốn tool, giới hạn đường dẫn tệp và thực thi code trong phạm vi nhỏ. Bài này giải thích mỗi tool, ranh giới sandbox và cách thiết kế tool an toàn.
+
+## Bốn tool
+
+### 1. `list_dir(path)` — Liệt kê tệp
+
+Trả danh sách tên tệp/thư mục tại đường dẫn bên trong workspace. Tool kiểm tra đường dẫn trước khi truy cập và giới hạn output để không đẩy quá nhiều dữ liệu vào ngữ cảnh.
+
+### 2. `read_file(path, max_chars)` — Đọc tệp
+
+Đọc tối đa số ký tự yêu cầu từ một tệp trong workspace. Giới hạn ký tự ngăn một tệp lớn làm tràn ngữ cảnh. Nếu tệp không tồn tại hoặc nằm ngoài workspace, trả lỗi.
+
+### 3. `write_file(path, content)` — Ghi tệp
+
+Tạo hoặc sửa tệp trong workspace. Tool bị tắt mặc định; chỉ bật khi bạn chủ động muốn harness có quyền ghi. Vẫn áp dụng kiểm tra đường dẫn và giới hạn vùng ghi.
+
+### 4. `exec_cmd(args)` — Chạy lệnh shell
+
+Chạy một lệnh từ allowlist: `ls`, `cat`, `pwd`, `echo`, `head`, `tail`, `wc` và `rg`. Lệnh khác như `rm` hoặc `curl` bị từ chối. Có giới hạn thời gian và kích thước output.
+
+## Giới hạn đường dẫn: `safe_path()`
+
+`safe_path()` giải quyết đường dẫn rồi xác nhận nó vẫn nằm bên trong `WORKSPACE`.
+
+```text
+Kẻ tấn công thử directory traversal:
+project/../../etc/passwd → /etc/passwd
+→ không nằm trong WORKSPACE → ném ValueError
+
+Kẻ tấn công thử đường dẫn tuyệt đối ngoài workspace:
+/etc/passwd → không bắt đầu trong WORKSPACE → ném ValueError
+
+Đường dẫn hợp lệ:
+project/data/models.txt → nằm trong WORKSPACE → cho phép
+```
+
+Việc kiểm tra sau khi resolve rất quan trọng vì đường dẫn tương đối có thể chứa `..` hoặc liên kết tới vị trí ngoài workspace.
+
+## Sandbox thực thi
+
+### Phạm vi global bị giới hạn
+
+Code do agent tạo chạy trong môi trường chỉ có các hàm được cho phép. Nó không có `__builtins__` thông thường, nên không thể tùy ý import module, đọc file ngoài tool, truy cập mạng trực tiếp hoặc đọc biến của tiến trình cha.
+
+Tool là cổng duy nhất để đọc/ghi tệp hoặc chạy lệnh. Sandbox này là lớp hạn chế của harness, không phải sandbox bảo mật cấp hệ điều hành cho workload production.
+
+### Cô lập lỗi
+
+Exception khi chạy code được bắt và đưa lại thành observation. Mô hình có thể điều chỉnh bước tiếp theo; một lỗi không làm sập tiến trình harness. Timeout cũng ngăn lệnh bị treo vô hạn.
+
+## Agent thương mại và Nano Harness
+
+Framework thương mại có sandbox và kiểm soát quyền phức tạp hơn, nhưng phần triển khai bị che để thuận tiện sử dụng. Nano Harness đơn giản để học; không nên xem nó là thay thế an toàn cho hệ thống production. Allowlist tool và giới hạn đường dẫn minh họa nguyên tắc tối thiểu quyền, không bảo đảm an toàn tuyệt đối.
+
+## Thiết kế tool tùy chỉnh
+
+### Thiết kế tốt
+
+- Một tool có nhiệm vụ rõ và hẹp.
+- Xác thực input và giới hạn độ dài.
+- Chỉ trả dữ liệu cần thiết, có cấu trúc dễ hiểu.
+- Báo lỗi hữu ích nhưng không lộ bí mật.
+- Đặt timeout và giới hạn output.
+- Chỉ cấp quyền mà nhiệm vụ cần.
+
+### Mẫu nên tránh
+
+- **Không kiểm tra input:** đường dẫn hoặc tham số tùy ý có thể vượt ranh giới.
+- **Không giới hạn output:** output lớn làm tràn ngữ cảnh.
+- **Không xử lý lỗi:** một exception có thể phá vòng lặp.
+- **Tin hoàn toàn vào tác nhân:** mô hình có thể tạo input bất ngờ; tool vẫn phải kiểm tra.
+
+## Ý chính
+
+Tool là ranh giới năng lực của tác nhân. Giới hạn đường dẫn, allowlist lệnh, giới hạn output và timeout giúp giảm rủi ro. Sandbox của Nano Harness phục vụ học tập; với production cần cơ chế cách ly mạnh hơn.

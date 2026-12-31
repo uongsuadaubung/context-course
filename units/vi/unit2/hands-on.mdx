@@ -1,0 +1,238 @@
+# Thực hành: Xây dựng và triển khai MCP server
+
+Trong dự án này, bạn sẽ xây MCP server hoàn chỉnh cung cấp công cụ xử lý văn bản, kiểm thử cục bộ rồi triển khai lên Hugging Face Spaces.
+
+## Tổng quan dự án
+
+Bạn sẽ tạo MCP server xử lý văn bản để tác nhân lập trình có thể:
+- Phân tích thống kê văn bản (số từ, số ký tự, v.v.).
+- Trích xuất cụm từ và thực thể quan trọng.
+- Kiểm tra chính tả và ngữ pháp cơ bản.
+- Tóm tắt văn bản.
+
+Đây là công cụ thực tế có thể chia sẻ và hoạt động với mọi tác nhân tương thích MCP.
+
+## Phần 1: Xây server cục bộ
+
+### Bước 1: Thiết lập dự án
+
+```bash
+mkdir text-processor-mcp
+cd text-processor-mcp
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+pip install "mcp[cli]"
+```
+
+### Bước 2: Tạo FastMCP server
+
+Tạo `server.py`:
+
+```python
+from mcp.server.fastmcp import FastMCP
+import json
+from collections import Counter
+
+mcp = FastMCP("text-processor")
+
+@mcp.tool()
+def analyze_text(text: str) -> str:
+    """Analyze text and return statistics.
+    Args:
+        text: The input text to analyze
+    Returns:
+        JSON string with analysis results
+    """
+    words = text.split()
+    chars_no_spaces = len(text.replace(" ", ""))
+    sentences = max(text.count(".") + text.count("!") + text.count("?"), 1)
+    return json.dumps({
+        "total_characters": len(text),
+        "characters_without_spaces": chars_no_spaces,
+        "total_words": len(words),
+        "total_sentences": sentences,
+        "average_word_length": round(chars_no_spaces / len(words), 2) if words else 0,
+        "average_sentence_length": round(len(words) / sentences, 2),
+        "unique_words": len(set(w.lower() for w in words))
+    })
+
+@mcp.tool()
+def extract_keywords(text: str, count: int = 5) -> str:
+    """Extract the most common keywords from text."""
+    stopwords = {"the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for",
+                 "of", "with", "is", "are", "was", "were", "be", "been", "by", "from"}
+    words = [w.strip(".,!?;:") for w in text.lower().split()]
+    top = Counter(w for w in words if w and w not in stopwords).most_common(count)
+    return json.dumps({"keywords": [{"word": w, "frequency": n} for w, n in top]})
+
+@mcp.tool()
+def check_reading_level(text: str) -> str:
+    """Estimate reading difficulty level."""
+    sentences = max(text.count(".") + text.count("!") + text.count("?"), 1)
+    words = len(text.split())
+    syllables = sum(text.lower().count(v) for v in "aeiou")
+    if words == 0:
+        return json.dumps({"error": "No text to analyze"})
+    grade = max(0, round(0.39 * words / sentences + 11.8 * syllables / words - 15.59, 1))
+    level = "Elementary School" if grade < 6 else "Middle School" if grade < 9 else "High School" if grade < 13 else "College/Academic"
+    return json.dumps({"grade_level": grade, "reading_level": level})
+
+@mcp.tool()
+def reverse_text(text: str) -> str:
+    """Reverse a string."""
+    return text[::-1]
+
+if __name__ == "__main__":
+    mcp.run()
+```
+
+### Bước 3: Kiểm thử server cục bộ
+
+Khởi chạy server:
+```bash
+python server.py
+```
+
+Server lắng nghe trên stdin/stdout. Mở MCP Inspector để liệt kê và gọi tool:
+```bash
+mcp dev server.py
+```
+
+Inspector mở trong trình duyệt, kết nối tới server; bạn có thể xem và thử cả bốn tool.
+
+## Phần 2: Tạo giao diện Gradio và MCP server
+
+Tạo `app.py` để bổ sung giao diện web. Có thể dùng lại các hàm `analyze_text`, `extract_keywords` và `check_reading_level` ở trên rồi kết nối vào UI:
+
+```python
+import gradio as gr
+
+# Đặt các hàm analyze_text, extract_keywords và check_reading_level ở đây.
+
+with gr.Blocks(title="Text Processor") as demo:
+    gr.Markdown("# Text Processing Tools")
+    gr.Markdown("Analyze text statistics, extract keywords, and check reading difficulty.")
+    with gr.Tab("Analyze Text"):
+        text = gr.Textbox(label="Enter text", lines=8)
+        output = gr.Textbox(label="Analysis Results", lines=8)
+        gr.Button("Analyze").click(analyze_text, text, output)
+    with gr.Tab("Extract Keywords"):
+        text = gr.Textbox(label="Enter text", lines=8)
+        count = gr.Slider(1, 20, value=5, step=1, label="Number of keywords")
+        output = gr.Textbox(label="Keywords", lines=8)
+        gr.Button("Extract").click(extract_keywords, [text, count], output)
+    with gr.Tab("Reading Level"):
+        text = gr.Textbox(label="Enter text", lines=8)
+        output = gr.Textbox(label="Reading Level Analysis", lines=5)
+        gr.Button("Check Level").click(check_reading_level, text, output)
+
+if __name__ == "__main__":
+    demo.launch(mcp_server=True)
+```
+
+Kiểm tra:
+```bash
+pip install "gradio[mcp]"
+python app.py
+```
+
+Mở `http://localhost:7860` để dùng giao diện web. MCP endpoint tự có tại `http://localhost:7860/gradio_api/mcp/`.
+
+## Phần 3: Triển khai lên Hugging Face Spaces
+
+### Bước 1: Tạo Space
+
+1. Mở [huggingface.co/new-space](https://huggingface.co/new-space).
+2. Đặt tên (ví dụ `text-processor-mcp`).
+3. Chọn SDK “Gradio”.
+4. Chọn “Public”.
+5. Tạo Space.
+
+### Bước 2: Tải tệp lên
+
+Tạo các tệp trong Space:
+- **`app.py`** — dùng phiên bản Gradio ở Phần 2.
+- **`requirements.txt`**:
+```
+gradio>=4.0.0
+```
+
+Space sẽ tự build và triển khai.
+
+### Bước 3: Cấu hình tác nhân
+
+Sau khi triển khai, thêm MCP endpoint của Space vào tác nhân:
+
+<hfoptions id="tool">
+<hfoption id="Claude Code">
+```bash
+claude mcp add --transport http --scope user text-processor https://YOUR-USERNAME-text-processor-mcp.hf.space/gradio_api/mcp/
+```
+</hfoption>
+<hfoption id="Codex">
+```toml
+[mcp_servers.text-processor]
+url = "https://YOUR-USERNAME-text-processor-mcp.hf.space/gradio_api/mcp/"
+```
+</hfoption>
+<hfoption id="OpenCode">
+```json
+{
+  "mcp": {
+    "text-processor": {
+      "type": "remote",
+      "url": "https://YOUR-USERNAME-text-processor-mcp.hf.space/gradio_api/mcp/"
+    }
+  }
+}
+```
+</hfoption>
+<hfoption id="Pi">
+Cài adapter một lần:
+```bash
+pi install npm:pi-mcp-adapter
+```
+Sau đó thêm server đã triển khai vào `.mcp.json`:
+```json
+{
+  "mcpServers": {
+    "text-processor": {
+      "url": "https://YOUR-USERNAME-text-processor-mcp.hf.space/gradio_api/mcp/"
+    }
+  }
+}
+```
+Mở `pi`, dùng `/mcp` để kiểm tra server và tool trước khi gửi prompt.
+</hfoption>
+</hfoptions>
+
+### Bước 4: Thử với tác nhân
+
+Khởi động lại tác nhân rồi thử yêu cầu:
+- “Phân tích độ dễ đọc của đoạn này: [văn bản]”
+- “Bài viết này có những từ khóa nào?”
+- “Đoạn văn này phù hợp trình độ đọc nào?”
+
+Tác nhân sẽ dùng MCP server để xử lý văn bản theo thời gian thực.
+
+## Gỡ lỗi
+
+Nếu server không hoạt động:
+1. **Xem log Space** — bấm “Logs” trong giao diện Space.
+2. **Thử web UI** — xác nhận app Gradio chạy tại `https://your-space.hf.space`.
+3. **Kiểm tra MCP endpoint** — mở `https://your-space.hf.space/gradio_api/mcp/`.
+4. **Kiểm tra chữ ký hàm** — mọi hàm phải có type hint và docstring.
+5. **Thử cục bộ trước** — gỡ lỗi trên máy trước khi triển khai.
+
+## Thử thách mở rộng
+
+Hãy thử cải thiện dự án:
+1. Thêm phân tích cảm xúc — phát hiện sắc thái tích cực hoặc tiêu cực.
+2. Thêm nhận diện ngôn ngữ.
+3. Thêm tóm tắt văn bản.
+4. Thêm kiểm tra chính tả.
+5. Thêm gợi ý cải thiện độ dễ đọc.
+
+## Ý chính
+
+Bạn đã xây MCP server bằng FastMCP, bọc các hàm tương tự trong UI Gradio đồng thời làm MCP server, triển khai lên Hugging Face Spaces và kết nối tác nhân tới server. Mô hình này có thể mở rộng cho tích hợp API, xử lý dữ liệu và công cụ phân tích tùy chỉnh.

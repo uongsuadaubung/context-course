@@ -1,0 +1,125 @@
+# Thực hành: Xây dashboard hoạt động tác nhân với Gradio
+
+Trong dự án này, bạn xây dashboard nhận hook event qua HTTP, hiển thị lời gọi tool và phiên làm việc trực tiếp, rồi thêm một rào chắn chặn hành động nguy hiểm.
+
+## Sản phẩm sẽ xây
+
+Một app FastAPI nhận event từ Claude Code, Codex, OpenCode hoặc Pi; Gradio hiển thị bảng hoạt động và thống kê. Endpoint `/event` chuẩn hóa các payload khác nhau thành cùng cấu trúc.
+
+## Thiết lập dự án
+
+```bash
+mkdir agent-activity-dashboard
+cd agent-activity-dashboard
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+pip install "gradio>=4.0.0" fastapi uvicorn
+```
+
+## Bước 1: Tạo receiver và dashboard
+
+Tạo `app.py`:
+
+```python
+from collections import deque
+from datetime import datetime
+from fastapi import FastAPI, Request
+import gradio as gr
+import json
+
+events = deque(maxlen=500)
+api = FastAPI()
+
+def normalize(payload: dict, headers: dict) -> dict:
+    """Chuẩn hóa payload từ agent thành bản ghi dùng chung."""
+    platform = payload.get("platform") or headers.get("x-agent-platform", "unknown")
+    event = payload.get("hook_event_name") or payload.get("event") or payload.get("type", "unknown")
+    tool = payload.get("tool_name") or payload.get("tool") or payload.get("name", "")
+    args = payload.get("tool_input") or payload.get("args") or payload.get("input", {})
+    # Không lưu header xác thực hoặc các trường nhạy cảm.
+    return {
+        "time": datetime.now().isoformat(timespec="seconds"),
+        "platform": platform,
+        "event": event,
+        "tool": tool,
+        "args": json.dumps(args, ensure_ascii=False)[:500],
+    }
+
+@api.post("/event")
+async def receive_event(request: Request):
+    payload = await request.json()
+    events.appendleft(normalize(payload, request.headers))
+    return {"ok": True}
+
+def refresh():
+    return [[e["time"], e["platform"], e["event"], e["tool"], e["args"]]
+            for e in list(events)]
+
+with gr.Blocks(title="Agent Activity Dashboard") as ui:
+    gr.Markdown("# Agent Activity Dashboard")
+    gr.Markdown("Hook events received from your code agents.")
+    table = gr.Dataframe(
+        headers=["Time", "Platform", "Event", "Tool", "Arguments"],
+        datatype=["str"] * 5,
+        interactive=False,
+    )
+    timer = gr.Timer(1.0)
+    timer.tick(refresh, outputs=table)
+
+app = gr.mount_gradio_app(api, ui, path="/")
+```
+
+Khởi chạy:
+```bash
+uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+Endpoint nhận sự kiện là `http://127.0.0.1:8000/event`; dashboard ở `http://127.0.0.1:8000/`.
+
+## Bước 2: Kết nối tác nhân
+
+Hook gửi HTTP POST JSON tới endpoint `/event`. Payload khác theo nền tảng; bộ chuẩn hóa đọc các trường có thể có và gắn platform. Với Claude Code, dùng HTTP hook hoặc command hook gọi curl. Với Codex, command hook có thể chuyển payload stdin sang curl. Plugin OpenCode và extension Pi có thể gọi `fetch()`.
+
+Ví dụ payload thử:
+```bash
+curl -X POST http://127.0.0.1:8000/event `
+  -H "Content-Type: application/json" `
+  -d '{"platform":"demo","event":"PostToolUse","tool":"Read","args":{"file_path":"README.md"}}'
+```
+
+## Bước 3: Theo dõi trực tiếp
+
+Mở dashboard rồi chạy một tác vụ trong tác nhân đã cấu hình. Bảng tự làm mới mỗi giây nhờ `gr.Timer`. Xác nhận platform, event và tool xuất hiện. Nếu không thấy, kiểm tra endpoint, payload và log của receiver.
+
+## Bước 4: Thêm rào chắn
+
+Rào chắn chạy trước tool và từ chối lệnh nguy hiểm. Ví dụ command hook có thể đọc payload JSON, kiểm tra lệnh rồi trả mã chặn theo quy ước nền tảng. Trong Claude Code và Codex, command hook thoát mã `2` và ghi lý do ra stderr để từ chối. Với OpenCode, ném `Error` trong hook trước tool; với Pi dùng API event của extension.
+
+Không dùng HTTP 500 như tín hiệu từ chối. Đặt timeout cho lệnh gửi dashboard; lọc token, prompt riêng tư và nội dung nhạy cảm trước khi ghi nhận.
+
+## Bước 5: Triển khai (tùy chọn)
+
+Tạo Hugging Face Space dùng Gradio hoặc triển khai app FastAPI/Gradio trên dịch vụ phù hợp. Nếu endpoint công khai, bảo vệ nó bằng xác thực hoặc reverse proxy; dashboard nên chỉ nhận những trường cần thiết. Cập nhật URL hook trong cấu hình tác nhân.
+
+## Cấu trúc thư mục
+
+```text
+agent-activity-dashboard/
+├── app.py
+├── requirements.txt
+└── README.md
+```
+
+## Thực hành tốt đã áp dụng
+
+- Một FastAPI receiver cùng Gradio UI trong một tiến trình.
+- Chuẩn hóa payload nhiều nền tảng thành một schema.
+- Giới hạn buffer sự kiện để không tăng bộ nhớ vô hạn.
+- Lọc nội dung trước khi lưu hoặc hiển thị.
+- Đặt timeout và không để receiver chậm làm treo tác nhân.
+- Rào chắn xác định chạy trước hành động, thay vì chỉ nhắc trong prompt.
+
+## Ý chính
+
+Bạn đã tạo receiver HTTP và dashboard Gradio để quan sát hoạt động của tác nhân; cùng một endpoint nhận event từ nhiều nền tảng sau khi chuẩn hóa. Hook còn có thể áp dụng rào chắn trước hành động. Hãy bảo vệ endpoint và không ghi bí mật vào dashboard.

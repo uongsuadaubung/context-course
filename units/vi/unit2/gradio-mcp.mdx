@@ -1,0 +1,304 @@
+# Tích hợp Gradio MCP: Giao diện web và MCP server
+
+Bài này tiếp nối phần xây server. Bạn đã thấy mẫu tối giản `mcp_server=True`; giờ ta tìm hiểu khi nào nên dùng Gradio, cách chỉ công bố một số thành phần qua MCP và triển khai an toàn.
+
+## Tích hợp Gradio MCP là gì?
+
+Gradio là thư viện Python để xây giao diện web cho mô hình máy học và công cụ xử lý dữ liệu. Khi bật hỗ trợ MCP, Gradio:
+
+1. Tự chuyển hàm thành MCP tool.
+2. Tạo giao diện web cho con người.
+3. Công bố MCP endpoint cho tác nhân.
+4. Xử lý tuần tự hóa JSON-RPC và chi tiết giao thức.
+
+Bạn có hai giao diện trong cùng một ứng dụng: con người dùng web UI, tác nhân dùng MCP.
+
+## Cài Gradio hỗ trợ MCP
+
+```bash
+pip install "gradio[mcp]"
+```
+
+Khi triển khai, tạo `requirements.txt`:
+```
+gradio>=4.0.0
+```
+
+> [!TIP]
+> Type hint và docstring rất cần thiết. Gradio dựa vào chúng để tạo schema MCP tool. Hãy luôn khai báo kiểu cho mọi tham số và giá trị trả về, viết mô tả docstring, mô tả từng tham số trong `Args:` và mô tả kết quả trong `Returns:`.
+
+## Xây ứng dụng Gradio MCP thực tế
+
+Thay vì ví dụ hello-world, ta xây bộ công cụ xử lý văn bản nhỏ dùng được trên trình duyệt và qua MCP:
+
+```python
+import gradio as gr
+import json
+
+def analyze_text(text: str) -> str:
+    """Analyze text and compute statistics.
+    Args:
+        text: The input text to analyze
+    Returns:
+        JSON with analysis results
+    """
+    words = text.split()
+    chars = len(text)
+    return json.dumps({
+        "words": len(words),
+        "characters": chars,
+        "average_word_length": round(chars / len(words), 2) if words else 0
+    })
+
+def reverse_text(text: str) -> str:
+    """Reverse a string."""
+    return text[::-1]
+
+def count_vowels(text: str) -> int:
+    """Count vowels in text."""
+    vowels = "aeiouAEIOU"
+    return sum(1 for char in text if char in vowels)
+
+with gr.Blocks(title="Text Tools") as demo:
+    gr.Markdown("# Text Processing Tools")
+    with gr.Tab("Analyze Text"):
+        text_input = gr.Textbox(label="Enter text", lines=5)
+        output = gr.Textbox(label="Analysis", lines=5)
+        gr.Button("Analyze").click(analyze_text, text_input, output)
+    with gr.Tab("Reverse Text"):
+        text_input = gr.Textbox(label="Enter text", lines=5)
+        output = gr.Textbox(label="Reversed", lines=5)
+        gr.Button("Reverse").click(reverse_text, text_input, output)
+    with gr.Tab("Count Vowels"):
+        text_input = gr.Textbox(label="Enter text")
+        output = gr.Number(label="Vowel Count")
+        gr.Button("Count").click(count_vowels, text_input, output)
+
+if __name__ == "__main__":
+    demo.launch(mcp_server=True)
+```
+
+Mỗi hàm trở thành một MCP tool riêng mà tác nhân có thể gọi độc lập.
+
+## Tính năng MCP nâng cao của Gradio
+
+### Công bố resource bằng `@gr.mcp.resource()`
+
+Khai báo dữ liệu chỉ đọc để tác nhân truy cập:
+
+```python
+import gradio as gr
+
+@gr.mcp.resource("config://api")
+def api_documentation() -> str:
+    """API documentation and endpoints."""
+    return """# API Documentation
+## Endpoints
+- GET /users - List all users
+- POST /users - Create user
+- GET /users/{id} - Get specific user
+## Authentication
+Use Bearer token in Authorization header.
+"""
+
+# Khai báo tool và UI tại đây...
+demo.launch(mcp_server=True)
+```
+
+Resource được nhận diện bằng URI và cung cấp nội dung tĩnh hoặc ít thay đổi để tác nhân đọc.
+
+### Hàm chỉ dành cho MCP với `@gr.api()`
+
+Khai báo tool chỉ tồn tại trên MCP, không xuất hiện trong giao diện web:
+
+```python
+import gradio as gr
+
+@gr.api()
+def query_database(sql: str) -> str:
+    """Execute a database query (MCP only)."""
+    return "Query results..."
+
+@gr.api()
+def send_email(to: str, subject: str, body: str) -> str:
+    """Send an email (MCP only)."""
+    return f"Email sent to {to}"
+
+demo.launch(mcp_server=True)
+```
+
+### Xác thực
+
+Tham số `auth` của Gradio trong `launch()` bảo vệ **web UI** bằng HTTP Basic Auth. Nó **không bảo vệ** MCP endpoint `/gradio_api/mcp/` — theo thiết kế, tác nhân có thể truy cập endpoint đó mà không đăng nhập.
+
+```python
+import gradio as gr
+
+def authenticate(username: str, password: str) -> bool:
+    return username == "admin" and password == "secret"
+
+# `auth` chỉ bảo vệ web UI; MCP vẫn mở.
+demo.launch(mcp_server=True, auth=authenticate)
+```
+
+Trong production, hãy xác thực MCP endpoint bên ngoài Gradio: đặt app sau reverse proxy có kiểm tra quyền tại `/gradio_api/mcp/`, triển khai dưới dạng Hugging Face Space riêng tư, hoặc dùng MCP gateway triển khai [đặc tả MCP Authorization](https://modelcontextprotocol.io/specification/basic/authorization).
+
+## Triển khai lên Hugging Face Spaces
+
+Hugging Face Spaces cung cấp dịch vụ host miễn phí cho app Gradio có hỗ trợ MCP.
+
+### Bước 1: Tạo Space
+
+1. Mở [huggingface.co/new-space](https://huggingface.co/new-space).
+2. Đặt tên Space.
+3. Chọn SDK “Gradio”.
+4. Tạo Space.
+
+### Bước 2: Tải code lên
+
+Tạo `app.py` trong Space:
+
+```python
+import gradio as gr
+
+def my_tool(input_text: str) -> str:
+    """Do something with input."""
+    return f"Processed: {input_text}"
+
+demo = gr.Interface(fn=my_tool, inputs="text", outputs="text")
+
+if __name__ == "__main__":
+    demo.launch(mcp_server=True)
+```
+
+Nếu cần, tạo `requirements.txt`:
+```
+gradio>=4.0.0
+requests>=2.28.0
+```
+
+Mỗi lần build, Space tự cài dependency.
+
+### Bước 3: Truy cập MCP server
+
+Sau khi triển khai, MCP server có tại:
+```
+https://[your-username]-[space-name].hf.space/gradio_api/mcp/
+```
+
+Cấu hình tác nhân để dùng server:
+
+<hfoptions id="tool">
+<hfoption id="Claude Code">
+```bash
+claude mcp add --transport http --scope user my-tools https://yourname-space-name.hf.space/gradio_api/mcp/
+```
+</hfoption>
+<hfoption id="Codex">
+```toml
+# In ~/.codex/config.toml
+[mcp_servers.my-tools]
+url = "https://yourname-space-name.hf.space/gradio_api/mcp/"
+```
+</hfoption>
+<hfoption id="OpenCode">
+```json
+{
+  "mcp": {
+    "my-tools": {
+      "type": "remote",
+      "url": "https://yourname-space-name.hf.space/gradio_api/mcp/"
+    }
+  }
+}
+```
+</hfoption>
+<hfoption id="Pi">
+Sau khi cài `pi-mcp-adapter`, thêm endpoint Space vào `.mcp.json`:
+```json
+{
+  "mcpServers": {
+    "my-tools": {
+      "url": "https://yourname-space-name.hf.space/gradio_api/mcp/"
+    }
+  }
+}
+```
+Mở `pi`, chạy `/mcp tools` để xác nhận adapter nhìn thấy tool Gradio tạo ra.
+</hfoption>
+</hfoptions>
+
+> [!TIP]
+> MCP endpoint của Space dùng Streamable HTTP. Thay đổi cấu hình có hiệu lực ngay, không cần khởi động lại tác nhân.
+
+## Thực hành tốt cho chữ ký hàm
+
+Để tạo MCP tool tốt, hãy theo các mẫu sau:
+
+```python
+# Tốt: kiểu rõ ràng, docstring và phần Args/Returns
+def process_data(data: str, format: str = "json") -> str:
+    """Process data in specified format.
+    Args:
+        data: Input data string
+        format: Output format (default: json)
+    Returns:
+        Processed data as string
+    """
+    return data
+
+# Tốt: hỗ trợ nhiều tham số
+def calculate(a: float, b: float, operation: str) -> float:
+    """Perform mathematical operation."""
+    if operation == "add":
+        return a + b
+    # ... các phép tính khác
+
+# Tránh: thiếu type hint
+def bad_function(data):
+    return data
+
+# Tránh: không có docstring
+def also_bad(text: str) -> str:
+    return text.upper()
+```
+
+Thực hành tốt:
+- Dùng type hint đơn giản, rõ ràng (`str`, `int`, `float`, `bool`, `list`).
+- Viết docstring mô tả.
+- Mô tả từng tham số trong phần Args.
+- Giải thích giá trị trả về trong Returns.
+- Ưu tiên trả chuỗi, số hoặc danh sách (kiểu đơn giản).
+- Với dữ liệu phức tạp, trả chuỗi JSON.
+
+## Gỡ lỗi Gradio MCP
+
+### Hàm không xuất hiện dưới dạng MCP tool
+
+Kiểm tra chữ ký hàm:
+- Mọi tham số phải có type hint.
+- Hàm phải có docstring.
+- Docstring cần có phần `Args:`.
+- Phải khai báo kiểu trả về.
+
+```python
+# Hàm này hoạt động
+def my_tool(text: str) -> str:
+    """Process text.
+    Args:
+        text: Input text
+    Returns:
+        Processed text
+    """
+    return text.upper()
+```
+
+Nếu thay đổi không xuất hiện, khởi động lại ứng dụng và xem log Gradio để biết lỗi schema.
+
+### Endpoint MCP không phản hồi
+
+Kiểm tra app đã khởi chạy bằng `mcp_server=True`, dùng đúng URL `/gradio_api/mcp/`, app đang chạy và proxy cho phép yêu cầu HTTP. Hãy thử web UI trước để xác nhận ứng dụng Gradio hoạt động.
+
+## Ý chính
+
+Gradio có thể cung cấp đồng thời UI và MCP tool. Dùng `@gr.mcp.resource()` cho dữ liệu chỉ đọc, `@gr.api()` cho tool chỉ dành cho MCP, và nhớ rằng `auth` chỉ bảo vệ UI chứ không bảo vệ MCP endpoint. Để triển khai công khai, hãy thêm cơ chế xác thực endpoint bên ngoài Gradio.

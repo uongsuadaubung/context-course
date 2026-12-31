@@ -1,0 +1,149 @@
+# Trắc nghiệm 1: Tìm hiểu skill và đặc tả
+
+Kiểm tra kiến thức của bạn về skill và Agent Skills Specification. Trả lời các câu hỏi sau để ôn lại trước khi tiếp tục.
+
+## Câu 1: Skill là gì?
+
+<Question
+choices={[
+  {
+    text: "Skill là prompt dài mà bạn dán vào mọi cuộc trò chuyện",
+    explain: "Chưa đúng. Skill có thể chứa thông tin tương tự prompt chi tiết, nhưng được tổ chức có cấu trúc và tái sử dụng. Điểm khác biệt chính là skill có thể tự dùng lại giữa các dự án và nhóm.",
+    correct: false
+  },
+  {
+    text: "Skill là gói kiến thức có thể tái sử dụng (hướng dẫn, script và tài liệu tham khảo) giúp tác nhân thành thạo một nhiệm vụ cụ thể",
+    explain: "Chính xác! Skill là gói có cấu trúc, khả chuyển, bao gồm hướng dẫn, script hỗ trợ, tài liệu và metadata — tất cả nhằm giúp tác nhân hoàn thành nhiệm vụ cụ thể một cách đáng tin cậy.",
+    correct: true
+  },
+  {
+    text: "Skill là tính năng chỉ có trong Claude Code",
+    explain: "Không phải. Nhiều tác nhân hỗ trợ skill, bao gồm Claude Code, Codex, OpenCode và các công cụ khác. Agent Skills Specification là tiêu chuẩn mở.",
+    correct: false
+  },
+  {
+    text: "Skill là gói Python được cài bằng pip",
+    explain: "Không phải. Skill không phải gói Python. Tuy nhiên, skill có thể chứa script Python trong thư mục scripts/ và có thể đặt trong thư mục dự án hoặc nhóm thông thường.",
+    correct: false
+  }
+]}
+/>
+
+## Câu 2: Agent Skills Specification quy định điều gì?
+
+<Question
+choices={[
+  {
+    text: "Thực hành tốt nhất để viết Python trong các script hỗ trợ",
+    explain: "Chưa đúng. Đặc tả có nói về nơi lưu script nhưng không quy định thực hành Python. Trọng tâm của đặc tả là cấu trúc tổng thể và định dạng metadata của skill.",
+    correct: false
+  },
+  {
+    text: "Yêu cầu chỉ dành cho một nền tảng lưu trữ hoặc phân phối",
+    explain: "Không. Agent Skills Specification không phụ thuộc tác nhân và áp dụng trên nhiều nền tảng như Claude Code, Codex, OpenCode. Nó không gắn với một cách phân phối duy nhất.",
+    correct: false
+  },
+  {
+    text: "Hướng dẫn viết nội dung chỉ dẫn trong skill",
+    explain: "Đặc tả có một số hướng dẫn, nhưng chủ yếu quy định cấu trúc tổng thể (thư mục, metadata, tên tệp), chứ không quy định nội dung chỉ dẫn.",
+    correct: false
+  },
+  {
+    text: "Định dạng chuẩn để đóng gói kiến thức cho tác nhân, gồm cấu trúc thư mục, trường metadata và cách tác nhân tìm cùng nạp skill",
+    explain: "Chính xác! Agent Skills Specification tại agentskills.io định nghĩa định dạng khả chuyển để skill hoạt động trên nhiều tác nhân và nền tảng.",
+    correct: true
+  }
+]}
+/>
+
+## Câu 3: Trường frontmatter nào bắt buộc trong tệp SKILL.md?
+
+<Question
+choices={[
+  {
+    text: "name, description, version và author",
+    explain: "version và author là metadata hữu ích nhưng không bắt buộc. Đặc tả chỉ yêu cầu 'name' và 'description'.",
+    correct: false
+  },
+  {
+    text: "Bất kỳ metadata nào người tạo muốn thêm",
+    explain: "Chưa đúng. Đặc tả quy định các trường bắt buộc cụ thể (name và description) để đảm bảo tương thích và khả năng được tìm thấy. Thiếu chúng, tác nhân khó nhận diện và nạp skill chính xác.",
+    correct: false
+  },
+  {
+    text: "name và description",
+    explain: "Chính xác! Agent Skills Specification yêu cầu hai trường: 'name' (định danh skill) và 'description' (skill làm gì, nên dùng khi nào). Các trường khác như license, compatibility và metadata là tùy chọn.",
+    correct: true
+  },
+  {
+    text: "Không có frontmatter bắt buộc — skill chỉ cần là tệp Markdown",
+    explain: "Không phải. Frontmatter cung cấp metadata để tác nhân tự tìm và nạp skill. Thiếu nó, tác nhân tuân thủ đặc tả sẽ không nhận diện được skill.",
+    correct: false
+  }
+]}
+/>
+
+## Câu 4: Tác nhân tìm và nạp skill như thế nào?
+
+<Question
+choices={[
+  {
+    text: "Tác nhân tự nạp mọi skill hiện có vào ngữ cảnh khi khởi động",
+    explain: "Không. Cách đó kém hiệu quả. Tác nhân dùng cơ chế tiết lộ dần: ban đầu chỉ nạp metadata, sau đó nạp skill đầy đủ khi nhiệm vụ phù hợp.",
+    correct: false
+  },
+  {
+    text: "Tác nhân đọc metadata để quyết định skill có phù hợp không, rồi chỉ nạp toàn bộ SKILL.md khi cần — đây gọi là 'tiết lộ dần'",
+    explain: "Chính xác! Tác nhân trước tiên kiểm tra metadata (khoảng 100 token), sau đó chỉ nạp nội dung skill đầy đủ khi khớp nhiệm vụ. Nhờ vậy khởi động nhanh hơn.",
+    correct: true
+  },
+  {
+    text: "Người dùng phải tự kích hoạt skill bằng lệnh như '/skill dataset-publishing'",
+    explain: "Một số tác nhân hỗ trợ kích hoạt thủ công, nhưng thiết kế chính là tự tìm. Tác nhân phân tích yêu cầu của người dùng và tự nạp skill liên quan.",
+    correct: false
+  },
+  {
+    text: "Chỉ có thể dùng skill nếu cài qua npm hoặc pip",
+    explain: "Không. Tác nhân có thể tìm skill từ thư mục cục bộ, kho dùng chung, registry cộng đồng hoặc đường dẫn tùy chỉnh. Đặc tả hỗ trợ nhiều cơ chế khám phá.",
+    correct: false
+  }
+]}
+/>
+
+## Câu 5: Có bao nhiêu tác nhân hỗ trợ Agent Skills Specification?
+
+<Question
+choices={[
+  {
+    text: "Chỉ Claude Code và Codex",
+    explain: "Không. Claude Code và Codex là những công cụ hỗ trợ lớn, nhưng nhiều tác nhân khác, gồm OpenCode và các công cụ thương mại, cũng áp dụng đặc tả.",
+    correct: false
+  },
+  {
+    text: "Chỉ tác nhân do Anthropic phát triển",
+    explain: "Không. Đặc tả là tiêu chuẩn mở, không phụ thuộc nền tảng. Anthropic tạo ra phiên bản ban đầu, sau đó đặc tả được duy trì mở và nhiều tổ chức áp dụng.",
+    correct: false
+  },
+  {
+    text: "Chỉ tác nhân từ một nhà cung cấp hoặc registry duy nhất",
+    explain: "Không. Có thể dùng skill với tác nhân ở nhiều nơi. Miễn hỗ trợ đặc tả, tác nhân có thể nạp skill từ thư mục cục bộ, kho của nhóm hoặc registry khác.",
+    correct: false
+  },
+  {
+    text: "Nhiều tác nhân, gồm Claude Code, Codex, OpenCode và các công cụ khác",
+    explain: "Chính xác! Agent Skills Specification là tiêu chuẩn mở được nhiều tác nhân áp dụng. Vì vậy một skill có thể hoạt động trên nhiều nền tảng.",
+    correct: true
+  }
+]}
+/>
+
+---
+
+## Tính điểm
+
+Đếm số câu trả lời đúng:
+- **5/5**: Xuất sắc! Bạn đã nắm vững skill và đặc tả. Hãy chuyển sang bài tiếp theo.
+- **4/5**: Bạn hiểu khá tốt. Ôn lại câu trả lời sai và đọc lại các phần liên quan.
+- **3/5 trở xuống**: Hãy xem lại bài “Agent Skill là gì?” và “Định dạng Skill” trước khi tiếp tục.
+
+Sẵn sàng tìm hiểu cách dùng skill với nhiều tác nhân? Hãy chuyển sang bài tiếp theo.

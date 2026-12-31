@@ -1,0 +1,62 @@
+# Trắc nghiệm 2: Xây dựng và phân phối plugin
+
+Kiểm tra kiến thức về phát triển, phân phối plugin và thực hành tốt.
+
+## Câu 1: `plugin.json` nằm ở đâu?
+
+<Question choices={[
+  { text: "Claude Code và Codex dùng chung schema plugin.json", explain: "Không. plugin.json của Claude Code trong `.claude-plugin/` có schema khác của Codex trong `.codex-plugin/`; Codex có thêm các trường như `skills`, `mcpServers`, `apps` và `interface`." },
+  { text: "OpenCode cũng dùng plugin.json để nạp plugin cục bộ", explain: "Không. Plugin OpenCode là module JS/TS trong `.opencode/plugins/` hoặc package được liệt kê trong `opencode.json`." },
+  { text: "Với Claude Code và Codex, plugin.json định danh plugin và chỉ vị trí thành phần đi kèm", explain: "Chính xác! Trên nền tảng ưu tiên manifest, manifest định danh plugin và trỏ tới skill, cấu hình MCP hoặc tích hợp ứng dụng.", correct: true },
+  { text: "plugin.json phải đặt ở thư mục gốc plugin", explain: "Chưa đúng. Tệp nằm trong thư mục riêng theo nền tảng: `.claude-plugin/plugin.json` hoặc `.codex-plugin/plugin.json`." }
+]}/>
+
+## Câu 2: Cấu trúc plugin ưu tiên manifest gồm những gì?
+
+<Question choices={[
+  { text: "Thư mục có `.claude-plugin/` hoặc `.codex-plugin/`, thư mục `skills/`, `.mcp.json` tùy chọn và README", explain: "Chính xác! Đây là cấu trúc ưu tiên manifest của Claude Code và Codex.", correct: true },
+  { text: "Chỉ một thư mục skills/ chứa SKILL.md, không cần manifest", explain: "Đó là thư viện skill, không phải cấu trúc plugin ưu tiên manifest được mô tả cho Claude Code và Codex." },
+  { text: "Một tệp duy nhất tên manifest.json chứa mọi nội dung", explain: "Plugin là thư mục, không phải một tệp đơn. Plugin có skill riêng, MCP server tùy chọn, tài liệu, v.v." },
+  { text: "Manifest gốc cùng openapi.json định nghĩa mọi endpoint", explain: "Đây là định dạng plugin ChatGPT cũ, không phải cấu trúc plugin hiện hành của Codex hoặc Claude Code." }
+]}/>
+
+## Câu 3: Nên thiết kế quyền plugin thế nào?
+
+<Question choices={[
+  { text: "Chỉ yêu cầu quyền thực sự cần, giải thích lý do từng quyền và tuân thủ nguyên tắc đặc quyền tối thiểu", explain: "Chính xác! Quyền tối thiểu, được giải thích rõ giúp tạo niềm tin. Cả hai nền tảng đều nhấn mạnh thiết kế plugin có ý thức bảo mật.", correct: true },
+  { text: "Yêu cầu mọi quyền ngay từ đầu để linh hoạt về sau", explain: "Đây là thực hành kém. Người dùng sẽ dè chừng plugin đòi quá nhiều quyền." },
+  { text: "Giấu chi tiết quyền trong README để người dùng khỏi lo", explain: "Không nên. Minh bạch tạo niềm tin. Hãy nói rõ plugin truy cập những gì." },
+  { text: "Quyền không quan trọng; chỉ tập trung tính năng", explain: "Sai. Người dùng quan tâm bảo mật rất để ý plugin truy cập gì. Hãy tôn trọng họ." }
+]}/>
+
+## Câu 4: Kiểm thử plugin cục bộ ra sao?
+
+<Question choices={[
+  { text: "Dùng `claude --plugin-dir` cho Claude Code; tạo mục marketplace.json cục bộ cho Codex", explain: "Chính xác! Claude Code dùng `--plugin-dir` khi phát triển cục bộ; Codex dùng mục marketplace cục bộ cho plugin chưa phát hành.", correct: true },
+  { text: "Phải phát hành lên marketplace rồi mới kiểm thử được", explain: "Sai. Cả hai nền tảng hỗ trợ phát triển cục bộ: Claude Code có `--plugin-dir`; Codex có mục marketplace cục bộ." },
+  { text: "Chạy `/plugin validate` để kiểm tra cấu trúc", explain: "Đây không phải lệnh chuẩn trên hai nền tảng. Hãy dùng `--plugin-dir` (Claude Code) hoặc marketplace cục bộ (Codex)." },
+  { text: "Không cần kiểm thử; cứ phát hành rồi sửa lỗi sau", explain: "Luôn kiểm thử cục bộ trước. Cả hai nền tảng có cơ chế thử trước khi gửi marketplace." }
+]}/>
+
+## Câu 5: Xử lý bí mật thế nào?
+
+<Question choices={[
+  { text: "Ghi cứng API key trong manifest cho tiện", explain: "Tuyệt đối không! Đây là rủi ro bảo mật nghiêm trọng. Luôn dùng biến môi trường." },
+  { text: "Dùng biến môi trường cho bí mật, tham chiếu từ cấu hình plugin hoặc MCP nếu hỗ trợ, và hướng dẫn cách thiết lập", explain: "Chính xác! Biến môi trường ngăn bí mật lọt vào version control và code plugin.", correct: true },
+  { text: "Yêu cầu người dùng nhập API key lúc chạy", explain: "Bất tiện và không phải cách chuẩn. Biến môi trường là mô hình phổ biến." },
+  { text: "Lưu API key trong tệp cấu hình mà người dùng commit lên git", explain: "Đây là ý tưởng tệ vì có nguy cơ làm lộ bí mật trong version control." }
+]}/>
+
+## Tóm tắt
+
+Nếu đúng 4–5 câu, bạn đã sẵn sàng xây dựng và phân phối plugin có trách nhiệm. Nếu chưa, hãy ôn bài xây dựng và sử dụng trước khi phát hành.
+
+## Ý chính
+
+- Cấu trúc plugin rõ ràng: manifest, thành phần đóng gói và tài liệu có vị trí riêng.
+- Chỉ yêu cầu quyền tối thiểu và giải thích lý do.
+- Kiểm thử cục bộ trước khi phát hành; giữ bí mật trong biến môi trường, không lưu trong tệp plugin.
+
+## Bước tiếp theo
+
+Bạn đã hoàn thành Học phần 3: Plugin. Giờ bạn biết cách đóng gói hành vi tác nhân có thể tái sử dụng và phân phối an toàn. Tiếp theo là Học phần 4, nơi các thành phần này trở thành khối xây dựng quy trình nhiều tác nhân.

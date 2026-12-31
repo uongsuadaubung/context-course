@@ -1,0 +1,69 @@
+# Trắc nghiệm 1: Kiến thức cơ bản về MCP
+
+Kiểm tra kiến thức về kiến trúc và khái niệm cốt lõi của MCP. Chọn đáp án phù hợp nhất cho mỗi câu.
+
+## Câu 1: Bài toán tích hợp M×N
+
+<Question
+  choices={[
+    { text: "Không có MCP, bạn phải xây tích hợp riêng cho M tác nhân × N công cụ", explain: "Chính xác! MCP giải quyết độ phức tạp tích hợp này. Với MCP, bạn xây server một lần và mọi tác nhân đều có thể dùng.", correct: true },
+    { text: "Tác nhân chỉ có thể tích hợp với một công cụ tại một thời điểm", explain: "Đây không phải vấn đề cốt lõi. Bài toán M×N nói về độ phức tạp tích hợp giữa mọi cặp tác nhân và công cụ.", correct: false },
+    { text: "MCP yêu cầu triển khai khác nhau cho từng tác nhân", explain: "Ngược lại! MCP là chuẩn phổ dụng — một server hoạt động với mọi tác nhân tương thích MCP.", correct: false },
+    { text: "API hiện đại khiến MCP không còn cần thiết", explain: "API là một phần của giải pháp, nhưng không chuẩn hóa cách tác nhân tìm và dùng khả năng. MCP làm việc đó.", correct: false }
+  ]}
+/>
+
+## Câu 2: Host, Client và Server
+
+<Question
+  choices={[
+    { text: "Host chạy tác nhân, Client yêu cầu khả năng, Server cung cấp khả năng", explain: "Chính xác! Host là môi trường của tác nhân (Claude Code, Codex, OpenCode). Client xử lý giao thức và gửi yêu cầu tới server. Server công bố các khả năng.", correct: true },
+    { text: "Server chạy tác nhân, Client cung cấp dữ liệu, Host gửi yêu cầu", explain: "Vai trò bị nhầm. Host chạy tác nhân, không phải Server.", correct: false },
+    { text: "Client chạy tác nhân, Server yêu cầu khả năng, Host cung cấp chúng", explain: "Không. Client gửi yêu cầu chứ không phải Server. Host chạy tác nhân.", correct: false },
+    { text: "Cả ba là các vai trò có thể thay thế lẫn nhau", explain: "Mỗi thành phần có trách nhiệm riêng, không thể thay thế cho nhau.", correct: false }
+  ]}
+/>
+
+## Câu 3: Tool, Resource và Prompt
+
+<Question
+  choices={[
+    { text: "Tool: hàm có thể gọi | Resource: dữ liệu chỉ đọc | Prompt: mẫu chỉ dẫn", explain: "Chính xác! Tool thực hiện hành động hoặc truy vấn. Resource cung cấp dữ liệu. Prompt định hướng hành vi tác nhân.", correct: true },
+    { text: "Tool: dữ liệu tĩnh | Resource: hàm có thể gọi | Prompt: cấu hình", explain: "Bị đảo ngược. Tool có thể gọi, Resource là dữ liệu.", correct: false },
+    { text: "Cả ba là cùng một loại khả năng", explain: "Không. Mỗi loại phục vụ mục đích và có đặc điểm riêng.", correct: false },
+    { text: "Resource và Prompt không còn tồn tại trong MCP hiện đại", explain: "Sai. Cả ba loại khả năng đều là tính năng cốt lõi của MCP.", correct: false }
+  ]}
+/>
+
+## Câu 4: Cơ chế transport của MCP
+
+<Question
+  choices={[
+    { text: "Dùng Stdio cho server cục bộ, Streamable HTTP cho server từ xa", explain: "Chính xác! Stdio giao tiếp qua tiến trình con, nhanh và đơn giản tại chỗ. Streamable HTTP là chuẩn hiện hành cho kết nối từ xa, thay cho HTTP+SSE cũ.", correct: true },
+    { text: "HTTP+SSE là lựa chọn transport từ xa duy nhất", explain: "HTTP+SSE hiện đã bị khai tử. Streamable HTTP là transport từ xa hiện hành trong đặc tả MCP.", correct: false },
+    { text: "Luôn dùng Streamable HTTP vì mạnh hơn", explain: "Streamable HTTP phát sinh chi phí mạng. Khi phát triển cục bộ, dùng stdio đơn giản và nhanh hơn.", correct: false },
+    { text: "Transport không liên quan vì MCP che giấu nó khỏi tác nhân", explain: "Transport ảnh hưởng triển khai và hiệu năng, dù giao thức JSON-RPC giữ nguyên trên mọi transport.", correct: false }
+  ]}
+/>
+
+## Câu 5: Skill và MCP
+
+<Question
+  choices={[
+    { text: "Skill: ngữ cảnh tĩnh. MCP: truy cập động, thời gian thực tới công cụ và dữ liệu", explain: "Chính xác! Skill được soạn sẵn và đóng gói. MCP server cung cấp quyền truy cập trực tiếp, có thể thay đổi mà không cần khởi động lại tác nhân.", correct: true },
+    { text: "MCP chỉ là tên mới của Skill", explain: "Không. Hai thứ bổ trợ nhưng khác nhau. Skill hướng dẫn cách suy nghĩ; MCP cung cấp thứ để truy cập.", correct: false },
+    { text: "MCP chỉ dành cho API; Skill dành cho mọi thứ khác", explain: "MCP bao gồm tool, resource và prompt. Skill dùng để cung cấp kiến thức.", correct: false },
+    { text: "Bạn phải chọn giữa Skill và MCP", explain: "Bạn có thể dùng cả hai cùng nhau. Skill cung cấp kiến thức, MCP cung cấp công cụ.", correct: false }
+  ]}
+/>
+
+## Tổng kết
+
+Bạn làm được bao nhiêu câu? Nếu đúng 4–5 câu, bạn đã nắm chắc kiến thức MCP nền tảng. Nếu còn vướng, hãy ôn “Khái niệm và kiến trúc” trước khi tiếp tục.
+
+Các ý cần nhớ:
+- **MCP giải quyết bài toán M×N** bằng chuẩn server phổ dụng.
+- **Ba vai trò**: Host (môi trường tác nhân), Client (bộ xử lý giao thức), Server (nhà cung cấp khả năng).
+- **Ba loại khả năng**: Tool (có thể gọi), Resource (dữ liệu), Prompt (chỉ dẫn).
+- **Hai transport**: Stdio (phát triển cục bộ), Streamable HTTP (từ xa/production).
+- **Skill và MCP phối hợp** để cung cấp kiến thức và khả năng cho tác nhân.

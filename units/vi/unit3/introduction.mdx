@@ -1,0 +1,26 @@
+# Học phần 3: Plugin
+
+## Plugin là gì?
+
+Plugin là phần mở rộng có thể tái sử dụng cho tác nhân lập trình. Cấu trúc cụ thể tùy nền tảng: **Claude Code** và **Codex** dùng gói plugin có thể cài đặt, gồm manifest và có thể kèm skill, MCP server cùng tích hợp ứng dụng; **OpenCode** dùng module plugin JavaScript/TypeScript được nạp từ tệp cục bộ hoặc gói npm.
+
+Plugin là gói ngữ cảnh dựng sẵn: được chọn lọc, kiểm thử và có thể chia sẻ, giúp giảm thời gian thiết lập và giữ cho các nhóm làm việc nhất quán.
+
+## Quá trình phát triển của ngữ cảnh
+
+Hành trình dẫn đến plugin phản ánh sự trưởng thành của tác nhân AI:
+
+1. **Prompt** — Chỉ dẫn thô, dễ hỏng, khó tái sử dụng và không nhất quán giữa các thành viên.
+2. **Skill** — Prompt và công cụ được đóng gói. Có tổ chức hơn nhưng chưa quản lý dependency.
+3. **MCP server** — Giao diện công cụ được chuẩn hóa, có thể kết hợp nhưng khó học hơn.
+4. **Plugin** — Phần mở rộng tái sử dụng. Với Claude Code và Codex, thường là manifest kèm các thành phần đóng gói. Với OpenCode, đó là module code móc vào tác nhân và có thể bổ sung hành vi hoặc công cụ.
+
+## Vì sao plugin hữu ích
+
+Với lập trình viên làm một mình, plugin giúp bỏ qua công đoạn thiết lập: cài plugin lint Python hoặc tài liệu API là dùng được ngay phần tuyển chọn của người khác. Với nhóm, plugin giúp mọi người dùng cùng công cụ và chỉ dẫn. Với cộng đồng, plugin là sản phẩm có thể chia sẻ và đăng lên marketplace.
+
+## Thuật ngữ chính
+
+**Skill** là prompt có thể tái sử dụng cùng metadata. **MCP server** là nhà cung cấp công cụ theo chuẩn, chẳng hạn đọc ghi tệp, gọi API hoặc truy vấn cơ sở dữ liệu. **Tích hợp** kết nối tới dịch vụ bên ngoài như GitHub, Slack hoặc Google Drive. **Manifest** là tệp metadata được các hệ thống plugin ưu tiên manifest như Claude Code và Codex sử dụng. **Marketplace** là danh mục để đăng và tìm plugin.
+
+Trước tiên, chúng ta sẽ tìm hiểu sâu cấu trúc bên trong của plugin.

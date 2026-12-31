@@ -1,0 +1,62 @@
+# Trắc nghiệm 1: Khái niệm về tác nhân con
+
+Kiểm tra hiểu biết về mô hình, kiến trúc và thời điểm nên dùng tác nhân con.
+
+## Câu 1: Tác nhân con là gì?
+
+<Question choices={[
+  { text: "Một nền tảng tác nhân khác (ví dụ chuyển Claude Code sang Codex)", explain: "Không. Tác nhân con là tiến trình con do tác nhân cha khởi chạy trong cùng nền tảng." },
+  { text: "Skill chạy nền khi tác nhân chính làm việc khác", explain: "Chưa đúng. Tác nhân con là tác nhân đầy đủ, không chỉ là skill. Skill là quy trình có thể tái sử dụng." },
+  { text: "Tiến trình tác nhân con do tác nhân cha khởi chạy để xử lý nhiệm vụ nhỏ độc lập rồi gửi kết quả lại", explain: "Chính xác! Tác nhân con là tiến trình độc lập giải quyết nhiệm vụ cụ thể và báo kết quả cho tác nhân cha.", correct: true },
+  { text: "Cách chạy cùng tác nhân hai lần để dự phòng", explain: "Không. Tác nhân con dùng để chia việc, không phải nhân đôi việc." }
+]}/>
+
+## Câu 2: Mô hình fan-out / fan-in là gì?
+
+<Question choices={[
+  { text: "Khởi chạy nhiều tác nhân con cho từng giai đoạn tuần tự; mỗi giai đoạn đợi giai đoạn trước", explain: "Đó là pipeline. Fan-out/fan-in chạy các tác nhân con song song." },
+  { text: "Khởi chạy song song nhiều tác nhân con độc lập, chờ tất cả hoàn tất rồi gộp kết quả", explain: "Chính xác! Mọi việc chạy đồng thời, phù hợp với nhiệm vụ độc lập.", correct: true },
+  { text: "Bắt buộc có tác nhân supervisor điều phối", explain: "Không nhất thiết. Tác nhân cha có thể quản lý bằng `wait_all()` hoặc cách tương tự." },
+  { text: "Đây là mô hình duy nhất nên dùng", explain: "Không. Cấu trúc nhiệm vụ khác nhau cần mô hình khác; pipeline và supervisor cũng hữu ích." }
+]}/>
+
+## Câu 3: Mô hình pipeline là gì?
+
+<Question choices={[
+  { text: "Chạy mọi tác nhân con song song để tối đa tốc độ", explain: "Không, đó là fan-out/fan-in. Pipeline chạy tuần tự: đầu ra giai đoạn 1 thành đầu vào giai đoạn 2." },
+  { text: "Nối tác nhân con tuần tự, đầu ra giai đoạn trước thành đầu vào giai đoạn kế", explain: "Chính xác! Pipeline phù hợp quy trình như thiết kế → code → kiểm thử.", correct: true },
+  { text: "Cần hơn 10 tác nhân con mới hiệu quả", explain: "Không. Pipeline hoạt động với mọi số giai đoạn; 3–5 giai đoạn thường phù hợp." },
+  { text: "Pipeline giống fan-out/fan-in", explain: "Sai. Fan-out/fan-in chạy song song; pipeline chạy tuần tự." }
+]}/>
+
+## Câu 4: Khi nào nên dùng tác nhân con?
+
+<Question choices={[
+  { text: "Khi cần đọc hơn 10 tệp hoặc có từ 3 phần việc độc lập trở lên", explain: "Chính xác! Đây là những dấu hiệu mạnh cho thấy nên dùng tác nhân con.", correct: true },
+  { text: "Luôn dùng nếu việc mất hơn một phút", explain: "Sai. Thời gian không quyết định; chi phí tác nhân con có thể làm việc nhỏ chậm hơn." },
+  { text: "Chỉ dùng cho việc song song, không bao giờ dùng cho việc tuần tự", explain: "Sai. Pipeline dùng tác nhân con cho quy trình tuần tự." },
+  { text: "Dùng cho mọi việc vì luôn nhanh hơn", explain: "Không. Chi phí khởi chạy khiến tác nhân con chậm hơn với việc nhỏ." }
+]}/>
+
+## Câu 5: Mô hình supervisor là gì?
+
+<Question choices={[
+  { text: "Khởi chạy mọi tác nhân song song để tối đa tốc độ", explain: "Đó là fan-out/fan-in, không phải supervisor. Supervisor dùng tác nhân chuyên biệt với công cụ khác nhau." },
+  { text: "Tác nhân cha điều phối nhiều tác nhân con chuyên biệt, mỗi tác nhân có công cụ và chuyên môn riêng", explain: "Chính xác! Supervisor phù hợp khi cần nhiều tác nhân chuyên gia cùng xử lý vấn đề.", correct: true },
+  { text: "Cần hơn 10 tác nhân con mới hiệu quả", explain: "Không. Thường 2–5 tác nhân chuyên biệt là phù hợp." },
+  { text: "Mọi tác nhân con phải có cùng bộ công cụ", explain: "Sai. Supervisor phân quyền công cụ chuyên biệt cho từng lĩnh vực." }
+]}/>
+
+## Tóm tắt
+
+Nếu đúng 4–5 câu, bạn đã nắm các mô hình tác nhân con cốt lõi. Nếu chưa, hãy đọc lại bài mô hình trước khi sang quy trình thực hành.
+
+## Ý chính
+
+- Tác nhân con là tác nhân con độc lập, không phải nền tảng riêng hoặc skill chạy nền.
+- Fan-out/fan-in chạy song song; pipeline chạy tuần tự; supervisor điều phối chuyên gia.
+- Dấu hiệu tốt nhất là công việc độc lập hoặc có giai đoạn rõ ràng, đủ để bù chi phí điều phối.
+
+## Bước tiếp theo
+
+Bài tiếp theo áp dụng các mô hình vào quy trình nhiều tác nhân thực hành.

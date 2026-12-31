@@ -1,0 +1,62 @@
+# Trắc nghiệm 2: Thực hành hook
+
+Kiểm tra khả năng kết nối hook vào quy trình thực tế.
+
+## Câu 1: Nên thiết kế server dashboard thế nào?
+
+<Question choices={[
+  { text: "App Gradio và bộ nhận FastAPI phải chạy thành hai tiến trình, trên hai cổng riêng", explain: "Có thể làm vậy, nhưng ví dụ thực hành dùng `gr.mount_gradio_app(api, ui)` để chạy chung một tiến trình — đơn giản, rẻ và dễ triển khai Spaces." },
+  { text: "Mount Gradio lên FastAPI bằng `gr.mount_gradio_app` giúp một server phục vụ cả endpoint `/event` và UI Gradio", explain: "Chính xác! Route FastAPI `/event` được khai báo trước khi mount Gradio ở `/`, nên POST vào receiver còn các request khác tới UI.", correct: true },
+  { text: "Chỉ nhận được event từ Claude Code; Codex, OpenCode và Pi không gửi JSON được", explain: "Sai. Cả bốn nền tảng POST JSON tới HTTP endpoint được bằng handler phù hợp." },
+  { text: "Nên ghi event ra tệp thay vì phục vụ qua HTTP", explain: "Ghi tệp được, nhưng khó trực quan hóa trực tiếp. HTTP cộng dashboard polling cho phản hồi gần thời gian thực với ít code." }
+]}/>
+
+## Câu 2: Dashboard Gradio làm mới ra sao?
+
+<Question choices={[
+  { text: "Dashboard dùng `gr.Timer(1.0)` vì trình duyệt không nhận event push từ Python được", explain: "Trình duyệt nhận SSE hoặc websocket được, nhưng polling một deque dùng chung trong bộ nhớ là cách đơn giản nhất cho dashboard này." },
+  { text: "Polling bằng `gr.Timer` gọi lại hàm refresh mỗi N giây, đọc buffer `events` dùng chung rồi vẽ lại bảng và biểu đồ", explain: "Chính xác! Timer là thành phần Gradio phù hợp để làm mới định kỳ.", correct: true },
+  { text: "Phải đặt `gr.Timer` trong `gr.Row` nếu không nó không chạy", explain: "Sai. Timer là component ẩn, có thể đặt ở bất kỳ đâu trong Blocks." },
+  { text: "Timer là bắt buộc vì dashboard Gradio không có cách cập nhật nào khác", explain: "Sai. Có thể dùng `gr.State` và streaming phía server; Timer chỉ là cách phù hợp đơn giản nhất." }
+]}/>
+
+## Câu 3: Rào chắn hook chặn hành động nguy hiểm thế nào?
+
+<Question choices={[
+  { text: "Muốn chặn lệnh Bash nguy hiểm trong Claude Code, hook trả HTTP 500", explain: "Sai. HTTP 500 là lỗi không chặn. Hãy trả 200 cùng `hookSpecificOutput.permissionDecision = \"deny\"`, hoặc command hook thoát mã 2 và ghi lý do ra stderr." },
+  { text: "Command hook thoát mã 2 và ghi lý do ra stderr là cách được tài liệu hóa để chặn lời gọi tool trong Claude Code và Codex", explain: "Chính xác! Cả hai nền tảng dùng quy ước này; thông báo stderr được hiển thị cho tác nhân.", correct: true },
+  { text: "Trong OpenCode, chặn tool bằng cách sửa prompt người dùng", explain: "Sai. Trong OpenCode, ném Error trong `tool.execute.before` để chặn." },
+  { text: "Rào chắn nên đặt trong system prompt thay vì hook", explain: "Rào chắn qua prompt hữu ích nhưng không đáng tin tuyệt đối — mô hình có thể quên. Hook thực thi nhất quán." }
+]}/>
+
+## Câu 4: Điều gì giúp command hook an toàn?
+
+<Question choices={[
+  { text: "Dùng `curl --max-time 2` trong command hook Codex là thừa vì tác nhân không chờ hook", explain: "Sai. Command hook chạy đồng bộ cùng lời gọi tool. Nếu dashboard chậm và không đặt timeout, tác nhân bị treo." },
+  { text: "Command hook có nguy cơ shell injection nếu chèn payload JSON vào chuỗi lệnh; dùng `jq -c` và `curl --data-binary @-` an toàn hơn", explain: "Chính xác! Định dạng payload bằng jq và gửi qua stdin thay vì ghép chuỗi vào command line.", correct: true },
+  { text: "Không cần lo payload hook chứa bí mật vì sandbox tác nhân tự che chúng", explain: "Sai. Payload có thể chứa nguyên văn `tool_input`, gồm lệnh và prompt có bí mật. Hãy lọc trong bước chuẩn hóa dashboard." },
+  { text: "Phải commit `.claude/settings.local.json` để chia sẻ hook với nhóm", explain: "Sai. Tệp chia sẻ là `.claude/settings.json`; `.claude/settings.local.json` bị gitignore và dành cho cấu hình riêng." }
+]}/>
+
+## Câu 5: Vì sao một dashboard hỗ trợ được nhiều tác nhân?
+
+<Question choices={[
+  { text: "Dashboard dùng được với Claude Code, Codex, OpenCode và Pi vì server chuẩn hóa bốn dạng payload thành một bản ghi thống nhất", explain: "Chính xác! Hàm `_normalize` ánh xạ tên trường mỗi nền tảng thành `{platform, event, tool, args}` để UI không cần nhánh riêng.", correct: true },
+  { text: "Dashboard chỉ dùng được từng nền tảng; đổi tác nhân phải triển khai lại", explain: "Sai. Bộ chuẩn hóa nhận đồng thời cả bốn nền tảng." },
+  { text: "Event OpenCode không tương thích vì plugin không gọi HTTP được", explain: "Sai. Plugin OpenCode có thể gọi `fetch()` trực tiếp trong runtime TS/JS." },
+  { text: "Phải chạy dashboard riêng cho từng nền tảng rồi gộp log", explain: "Sai. Một receiver xử lý được cả bốn vì chúng đều POST JSON tới cùng URL." }
+]}/>
+
+## Tổng kết
+
+Nếu đúng 4–5 câu, bạn đã biết kết nối hook vào luồng quan sát và rào chắn thực tế. Nếu chưa, ôn ví dụ thực hành, nhất là chuẩn hóa payload và cách chặn.
+
+## Ý chính
+
+- Một tiến trình FastAPI và Gradio đủ cho dashboard trực tiếp gọn nhẹ.
+- Hook handler cần kết thúc nhanh, lọc payload và tránh mẫu dễ shell injection.
+- Một receiver dùng chung hỗ trợ Claude Code, Codex, OpenCode và Pi sau khi chuẩn hóa event.
+
+## Tiếp theo
+
+Bạn đã hoàn thành Học phần 5: Hook. Giờ bạn có năm bề mặt để định hình cách tác nhân lập trình làm việc: skill, MCP server, plugin, tác nhân con và hook. Học phần bổ sung sẽ xây tác nhân từ đầu để hiểu các bề mặt đó kết nối vào đâu.

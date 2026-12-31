@@ -1,0 +1,67 @@
+# Học phần 1: Agent Skill
+
+**Agent skill** là khối nền tảng để cung cấp ngữ cảnh cho tác nhân. Học phần này giải thích skill là gì, được tổ chức ra sao, và cách cài đặt cũng như viết skill.
+
+## Vì sao kỹ thuật ngữ cảnh quan trọng
+
+Thiếu ngữ cảnh phù hợp, ngay cả tác nhân có năng lực cũng phải làm việc trong tình trạng mù mờ. Nó tự đoán phần còn thiếu, hỏi những câu lẽ ra không cần hỏi và tốn thời gian làm lại. Tác nhân có thể thất bại cả với việc thông thường, chứ không chỉ những việc khó. Thay vì cần mô hình tốt hơn, tác nhân cần ngữ cảnh tốt hơn.
+
+Ví dụ, nếu yêu cầu Claude Code “đăng một bộ dữ liệu lên Hugging Face” mà không cung cấp thêm thông tin, tác nhân phải tự đoán cách xác thực, schema và các trường bắt buộc. Nó có thể bị mắc kẹt, hỏi lại hoặc điền những giá trị nghe có vẻ hợp lý nhưng sai. Việc này lãng phí thời gian và token.
+
+Nếu cung cấp hướng dẫn xác thực, schema bộ dữ liệu, định dạng API và các lỗi thường gặp, tác nhân sẽ hoàn thành công việc nhanh và đáng tin cậy hơn.
+
+>[!TIP]
+> Tác nhân lập trình chỉ tốt bằng ngữ cảnh bạn cung cấp.
+>
+> Kỹ thuật ngữ cảnh là cách tổ chức ngữ cảnh để tác nhân tìm và sử dụng được thông tin đó.
+
+Nguyên tắc này xuyên suốt phần còn lại của khóa học. Đây cũng là lý do cộng đồng chia sẻ ngữ cảnh dùng chung và các nhóm cố gắng đặt tài liệu gần với tác nhân.
+
+## Agent skill là gì?
+
+**Skill** là gói kiến thức độc lập giúp tác nhân thực hiện tốt một nhiệm vụ cụ thể. Skill có thể dùng lại giữa các dự án và tác nhân, tái sử dụng sau khi cài đặt, được tổ chức theo định dạng tác nhân có thể phân tích, và mở rộng bằng liên kết tới script cùng API.
+
+Có thể xem skill như tài liệu hướng dẫn nhập môn dành cho tác nhân: một hướng dẫn từng bước giống như bạn viết cho đồng nghiệp mới, nhưng được soạn để tác nhân có thể nạp khi cần.
+
+Skill thường là một thư mục chứa tài liệu Markdown `SKILL.md` cùng metadata và hướng dẫn. Thư mục cũng có thể chứa metadata, script và tài liệu tham khảo tùy loại skill.
+
+## Từ prompt đến kiến thức có thể tái sử dụng
+
+Skill khác prompt dài ở điểm quan trọng: chúng có cấu trúc, dùng lại được và có thể được tìm thấy. Skill tồn tại bên ngoài một cuộc hội thoại và chỉ được nạp khi liên quan. Bài tiếp theo sẽ tìm hiểu kỹ hơn.
+
+## Bạn sẽ học gì trong Học phần 1
+
+Kết thúc học phần, bạn sẽ hiểu skill là gì và vì sao chúng hữu ích; đặc tả Agent Skills (chuẩn mở về cấu trúc skill); định dạng `SKILL.md`; cách dùng skill với tác nhân; cách tự xây skill đầu tiên; và cách gỡ lỗi khi skill không hoạt động.
+
+## Đặc tả Agent Skills
+
+Có một tiêu chuẩn chính thức quy định cấu trúc skill, tên là **Agent Skills Specification**, được duy trì tại [agentskills.io](https://agentskills.io).
+
+>[!TIP]
+> Đặc tả Agent Skills định nghĩa định dạng đóng gói kiến thức cho tác nhân theo hướng khả chuyển. Tiêu chuẩn này ban đầu do Anthropic tạo ra và hiện được hơn 30 tác nhân lập trình trên toàn thế giới áp dụng.
+
+Đặc tả này đảm bảo:
+
+- Skill hoạt động trên nhiều tác nhân và nền tảng.
+- Tác nhân có thể tự tìm và nạp skill phù hợp.
+- Cộng đồng có thể cùng chia sẻ và cải thiện skill.
+- Công cụ và nền tảng có thể hỗ trợ quy trình làm việc với skill.
+
+## Vì sao skill hữu ích
+
+Không có skill, kỹ thuật ngữ cảnh thường biến thành prompt dài lặp đi lặp lại trong mọi cuộc trò chuyện, các trang wiki rời rạc và việc mỗi thành viên tự xây lại cùng một ngữ cảnh. Với skill, ngữ cảnh được định nghĩa một lần, cập nhật tại một nơi, kết hợp được giữa các lĩnh vực và được tác nhân nạp khi cần.
+
+## Kiến thức cần có cho Học phần 1
+
+Trước khi bắt đầu, hãy chuẩn bị:
+
+- Một tác nhân lập trình đã cài đặt (Claude Code, Codex hoặc công cụ mã nguồn mở).
+- Python để chạy các script hỗ trợ.
+- Tài khoản Hugging Face.
+- Kiến thức sử dụng dòng lệnh.
+
+Nếu chưa thiết lập, hãy quay lại Học phần 0 và hoàn thành phần thiết lập công cụ.
+
+## Ý chính
+
+Skill là ngữ cảnh có cấu trúc, khả chuyển, giúp tác nhân làm tốt những nhiệm vụ cụ thể. Skill tuân theo Agent Skills Specification để tương thích giữa các tác nhân và là thành phần cốt lõi của kỹ thuật ngữ cảnh.

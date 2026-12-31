@@ -1,0 +1,294 @@
+# Cấu hình tác nhân làm MCP client
+
+MCP server cung cấp tool, resource và prompt. Để dùng chúng, cần cấu hình tác nhân lập trình làm MCP client. Bài này trình bày cách cấu hình Claude Code, Codex, OpenCode và Pi.
+
+## Tác nhân lập trình hoạt động như MCP client
+
+Tác nhân lập trình thường đã có MCP client tích hợp. Client kết nối tới server, lấy danh sách khả năng và đưa tool cho mô hình sử dụng. Bạn chỉ cần khai báo server và transport (stdio cục bộ hoặc Streamable HTTP từ xa).
+
+## Thêm MCP server
+
+### Claude Code
+
+Dùng lệnh `claude mcp add`. Với server Python cục bộ:
+```bash
+claude mcp add --transport stdio my-server -- python /absolute/path/to/server.py
+```
+
+Với server HTTP từ xa:
+```bash
+claude mcp add --transport http my-server https://api.example.com/mcp
+```
+
+Có thể đặt scope và biến môi trường:
+```bash
+claude mcp add --transport stdio --scope user --env API_KEY=your-key my-server -- python /absolute/path/to/server.py
+```
+
+### Codex
+
+Thêm server stdio bằng CLI:
+```bash
+codex mcp add my-server -- python /absolute/path/to/server.py
+```
+
+Hoặc khai báo trong `~/.codex/config.toml`:
+```toml
+[mcp_servers.my-server]
+command = "python"
+args = ["/absolute/path/to/server.py"]
+
+[mcp_servers.my-server.env]
+API_KEY = "your-key"
+```
+
+Server HTTP từ xa:
+```toml
+[mcp_servers.my-api]
+url = "https://api.example.com/mcp"
+```
+
+### OpenCode
+
+Khai báo server trong `opencode.json`:
+
+```json
+{
+  "mcp": {
+    "calculator": {
+      "type": "local",
+      "command": ["python", "/path/to/server.py"]
+    },
+    "my-api": {
+      "type": "remote",
+      "url": "https://api.example.com/mcp"
+    },
+    "github": {
+      "type": "local",
+      "command": ["npx", "-y", "@modelcontextprotocol/server-github"],
+      "environment": {
+        "GITHUB_TOKEN": "ghp_xxxxx"
+      }
+    }
+  }
+}
+```
+
+### Pi
+
+Pi dùng gói `pi-mcp-adapter` thay vì MCP client tích hợp sẵn.
+
+Cài một lần:
+```bash
+pi install npm:pi-mcp-adapter
+```
+
+Sau đó thêm server vào `.mcp.json` (cấp dự án) hoặc `~/.config/mcp/mcp.json` (cấu hình người dùng dùng chung):
+
+```json
+{
+  "mcpServers": {
+    "calculator": {
+      "command": "python",
+      "args": ["/path/to/server.py"]
+    },
+    "my-api": {
+      "url": "https://api.example.com/mcp"
+    },
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_TOKEN": "ghp_xxxxx"
+      }
+    }
+  }
+}
+```
+
+## Quản lý server
+
+### Claude Code
+```bash
+# Liệt kê server đã cấu hình
+claude mcp list
+# Xem chi tiết một server
+claude mcp get <name>
+# Gỡ server
+claude mcp remove <name>
+# Xem trạng thái trong phiên
+/mcp
+```
+
+### Codex
+
+Xem server đang hoạt động trong phiên bằng `/mcp`. Có thể chỉnh trực tiếp `~/.codex/config.toml`. Đặt `enabled = false` để tạm tắt server mà không gỡ:
+```toml
+[mcp_servers.my-api]
+url = "https://api.example.com/mcp"
+enabled = false
+```
+
+### OpenCode
+```bash
+# Liệt kê server và trạng thái xác thực
+opencode mcp list
+# Gỡ lỗi kết nối
+opencode mcp debug <name>
+# Xác thực với server
+opencode mcp auth <name>
+# Xóa thông tin xác thực đã lưu
+opencode mcp logout <name>
+```
+
+Đặt `"enabled": false` trong `opencode.json` để tắt server mà không gỡ nó.
+
+### Pi
+```text
+/mcp
+/mcp tools
+/mcp reconnect
+/mcp reconnect <server>
+/mcp-auth <server>
+```
+
+Dùng `/mcp` mở bảng tương tác, `/mcp tools` liệt kê tool đã tìm thấy, và `/mcp reconnect` kết nối lại server được nạp trễ.
+
+## Phạm vi cấu hình
+
+### Claude Code
+
+Claude Code có ba scope, điều khiển bằng cờ `--scope`:
+- **`local`** (mặc định) — Chỉ áp dụng cho dự án hiện tại, riêng tư với bạn (`~/.claude.json`).
+- **`project`** — Chia sẻ với nhóm qua quản lý phiên bản (`.mcp.json` ở thư mục gốc dự án).
+- **`user`** — Áp dụng cho mọi dự án (`~/.claude.json`).
+
+```bash
+# Thêm ở scope người dùng (dùng được ở mọi nơi)
+claude mcp add --transport http --scope user my-api https://api.example.com/mcp
+# Thêm ở scope dự án (chia sẻ với nhóm)
+claude mcp add --transport http --scope project my-api https://api.example.com/mcp
+```
+
+### Codex
+
+Codex hỗ trợ hai scope:
+- **Toàn cục** — `~/.codex/config.toml` (áp dụng cho mọi dự án).
+- **Dự án** — `.codex/config.toml` (chỉ áp dụng trong dự án được tin cậy).
+
+CLI và tiện ích IDE dùng chung cấu hình này.
+
+### OpenCode
+
+OpenCode hỗ trợ hai scope:
+- **Dự án** — `opencode.json` ở thư mục gốc dự án.
+- **Tổ chức** — Server mặc định từ endpoint `.well-known/opencode`, người dùng có thể chọn dùng.
+
+Cấu hình cục bộ ghi đè mặc định từ tổ chức.
+
+### Pi
+
+Với `pi-mcp-adapter`, cấu hình có thể nằm ở bốn cấp:
+- **Người dùng dùng chung** — `~/.config/mcp/mcp.json`.
+- **Pi cấp người dùng** — `~/.pi/agent/mcp.json`.
+- **Dự án dùng chung** — `.mcp.json`.
+- **Pi cấp dự án** — `.pi/mcp.json`.
+
+Tệp dự án ghi đè tệp toàn cục của người dùng. Ưu tiên `.mcp.json` cho cấu hình chia sẻ trong repo; chỉ dùng `.pi/mcp.json` khi cần ghi đè riêng cho Pi.
+
+## Loại transport
+
+Cả bốn tác nhân hỗ trợ hai transport chính:
+- **Stdio** — Giao tiếp tiến trình con cục bộ qua stdin/stdout. Phù hợp server phát triển và tool cần truy cập trực tiếp hệ thống.
+- **Streamable HTTP** — Kết nối từ xa qua HTTP, là chuẩn hiện tại cho server triển khai trên cloud, hoạt động qua internet và firewall.
+
+SSE (Server-Sent Events) là transport cũ, đã bị khai tử nhưng vẫn được hỗ trợ để tương thích ngược.
+
+## Hệ sinh thái MCP của Hugging Face
+
+Hugging Face cung cấp MCP server chính thức để tích hợp Hub. Cấu hình trong tác nhân tương thích MCP bất kỳ:
+
+<hfoptions id="tool">
+<hfoption id="Claude Code">
+```bash
+claude mcp add --transport http --scope user hf-mcp "https://huggingface.co/mcp?login"
+```
+</hfoption>
+<hfoption id="Codex">
+```toml
+[mcp_servers.hf-mcp]
+url = "https://huggingface.co/mcp?login"
+```
+</hfoption>
+<hfoption id="OpenCode">
+```json
+{
+  "mcp": { "hf-mcp": { "type": "remote", "url": "https://huggingface.co/mcp?login" } }
+}
+```
+</hfoption>
+<hfoption id="Pi">
+```json
+{
+  "mcpServers": { "hf-mcp": { "url": "https://huggingface.co/mcp?login" } }
+}
+```
+</hfoption>
+</hfoptions>
+
+HF MCP server cho phép tác nhân tìm model và dataset, đọc tệp trong repo, truy vấn model card và duyệt nội dung Hub.
+
+> [!TIP]
+> Truy cập `huggingface.co/settings/mcp` để xem MCP server chính thức và ví dụ cấu hình cho tác nhân của bạn.
+
+## Cấu hình MCP server từ xa
+
+Với server triển khai trên Hugging Face Spaces hoặc cloud khác, dùng Streamable HTTP:
+
+```toml
+[mcp_servers.sentiment-analyzer]
+url = "https://username-sentiment.hf.space/mcp"
+
+[mcp_servers.code-reviewer]
+url = "https://username-reviewer.hf.space/mcp"
+```
+
+Claude Code dùng `claude mcp add --transport http --scope user <name> <url>`; OpenCode khai báo trong `opencode.json` với `type: "remote"`; Pi khai báo URL trong `.mcp.json`. Server từ xa qua Streamable HTTP không cần khởi động lại tác nhân, hoạt động qua internet và firewall, cập nhật độc lập, và có thể xác thực bằng header.
+
+## Gỡ lỗi cấu hình MCP
+
+Nếu server không hoạt động, kiểm tra:
+
+**1. Liệt kê server đã cấu hình:**
+- Claude Code: `claude mcp list` và `claude mcp get <server-name>`.
+- Codex: xem `~/.codex/config.toml` hoặc chạy `/mcp` trong phiên.
+- OpenCode: `opencode mcp list` và `opencode mcp debug <server-name>`.
+- Pi: mở `/mcp`, chạy `/mcp tools` hoặc `/mcp reconnect <server-name>`; kiểm tra `.mcp.json` và `.pi/mcp.json`.
+
+**2. Thử chạy server thủ công:**
+```bash
+python /path/to/server.py
+```
+Nếu server crash, lỗi sẽ hiện ngay.
+
+**3. Kiểm tra biến môi trường:**
+```bash
+echo $GITHUB_TOKEN
+```
+Nếu giá trị rỗng, server sẽ thiếu bí mật bắt buộc.
+
+**4. Kiểm tra URL server từ xa:**
+```bash
+curl "https://your-space.hf.space/mcp"
+```
+Nếu server đang chạy, URL phải trả phản hồi hợp lệ.
+
+## Thực hành tốt khi cấu hình
+
+Dùng biến môi trường cho API key và bí mật; dùng đường dẫn tuyệt đối cho script server cục bộ; tách mỗi nhóm khả năng thành server riêng (ví dụ GitHub và Slack); thử server cục bộ trước khi triển khai cloud; đặt tên server thể hiện rõ chức năng; ghi tài liệu cấu hình; và quản lý cấu hình bằng version control nhưng không đưa bí mật vào đó.
+
+## Ý chính
+
+Claude Code dùng `claude mcp add`, Codex dùng `codex mcp add` hoặc `config.toml`, OpenCode dùng `opencode.json`, còn Pi thường dùng `pi-mcp-adapter` cùng `.mcp.json`. Mô hình chung: đặt tên server, chọn transport và trỏ tới lệnh (stdio) hoặc URL (Streamable HTTP). Giữ bí mật trong biến môi trường và thử server cục bộ trước khi gỡ lỗi cấu hình client.
+
+Bài sau sẽ tìm hiểu sâu tích hợp MCP của Gradio.

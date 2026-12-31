@@ -1,0 +1,165 @@
+# Agent Skill là gì?
+
+Bài học này tìm hiểu kỹ hơn về skill: chúng là gì, giải quyết vấn đề nào và khác prompt ra sao.
+
+## Cùng một vấn đề, quy trình lớn hơn
+
+Bài giới thiệu dùng yêu cầu đơn giản “đăng bộ dữ liệu lên Hugging Face” để minh họa vấn đề cơ bản: thiếu ngữ cảnh thì tác nhân phải đoán. Giờ hãy tăng độ phức tạp bằng một quy trình dài hơn:
+
+> “Huấn luyện mô hình trên bộ dữ liệu này rồi đăng mô hình sau khi hoàn tất.”
+
+Đây là mức độ nghiêm trọng cao hơn của cùng vấn đề. Ngữ cảnh thiếu hụt giờ ảnh hưởng dây chuyền đến nhiều quyết định liên quan thay vì chỉ một quyết định.
+
+Thiếu ngữ cảnh phù hợp, tác nhân có thể gặp các lỗi sau:
+
+**Lỗi 1: Vấn đề xác thực**
+```
+Error: Unable to authenticate with Hugging Face Hub
+Hint: Set your HF_TOKEN environment variable
+```
+Tác nhân biết cần xác thực nhưng không biết cách thiết lập trong môi trường cụ thể của *bạn*.
+
+**Lỗi 2: Cấu hình không đúng**
+```
+ValueError: Dataset format not recognized
+Expected: parquet, csv, or arrow
+Got: .npy files
+```
+Tác nhân không biết định dạng bộ dữ liệu hoặc cách chuyển đổi nó.
+
+**Lỗi 3: Thiếu thực hành tốt**
+```
+Model uploaded successfully!
+```
+Mô hình đã được tải lên nhưng thiếu:
+- Tài liệu README
+- Thẻ mô hình với thông tin huấn luyện
+- Thông tin giấy phép
+- Mã ví dụ cách sử dụng
+
+Các lỗi này xảy ra vì tác nhân thiếu **kiến thức chuyên ngành**. Nó biết viết code nhưng không biết chi tiết quy trình, công cụ hay cách làm tốt nhất của bạn.
+
+## Skill: giải pháp
+
+**Skill** đóng gói kiến thức chuyên biệt theo lĩnh vực thành định dạng có cấu trúc, tái sử dụng được để tác nhân tự tìm và sử dụng.
+
+Một skill có thể bao gồm:
+
+- Metadata giúp tác nhân quyết định khi nào nên dùng.
+- Hướng dẫn từng bước để hoàn thành công việc.
+- Script hỗ trợ tự động hóa thao tác thường gặp.
+- Liên kết tới tài liệu và mã ví dụ.
+- Hướng dẫn xử lý sự cố thường gặp.
+
+Ví dụ, với skill đăng bộ dữ liệu, cùng tác nhân đó có thể:
+
+1. Tự tìm skill khi bạn nhắc đến việc đăng dữ liệu.
+2. Nạp hướng dẫn xác thực và script kiểm tra.
+3. Áp dụng thực hành tốt mà không cần bạn nhắc.
+4. Hoàn thành công việc đáng tin cậy và đầy đủ.
+
+## Từ prompt đến kiến thức có thể tái sử dụng
+
+### Cách truyền thống: ngữ cảnh trong prompt
+
+Không có skill, bạn có thể giải quyết bằng một prompt chi tiết:
+
+```
+Bạn là chuyên gia Hugging Face. Khi đăng mô hình:
+1. Trước tiên xác thực bằng biến môi trường HF_TOKEN
+2. Kiểm tra bộ dữ liệu ở định dạng CSV với các cột:
+   - text (chuỗi)
+   - label (phân loại)
+   - split (train/val/test)
+3. Huấn luyện bằng các siêu tham số:
+   - learning_rate: 2e-5
+   - batch_size: 32
+   - epochs: 3
+4. Sau khi huấn luyện, tạo thẻ mô hình gồm:
+   - Mô tả dữ liệu huấn luyện
+   - Chỉ số hiệu năng mô hình
+   - Ví dụ sử dụng
+   - Giấy phép (CC-BY-4.0)
+5. Đẩy lên hub với tổ chức phù hợp...
+
+[Prompt này còn kéo dài hàng trăm dòng]
+```
+
+**Vấn đề của ngữ cảnh chỉ nằm trong prompt:**
+
+- Không tái sử dụng được: phải dán vào từng cuộc trò chuyện.
+- Khó chia sẻ: mỗi thành viên phải tự sao chép.
+- Khó bảo trì: cập nhật một chỗ phải sửa mọi nơi.
+- Khó tìm thấy: nhóm khác biết tìm kiến thức này ở đâu?
+- Khó kết hợp: khó ghép kiến thức từ nhiều lĩnh vực.
+- Không quản lý phiên bản: không theo dõi hoặc quay lại thay đổi được.
+
+### Cách dùng skill: kiến thức có cấu trúc, khả chuyển
+
+Skill đóng gói cùng kiến thức theo định dạng có cấu trúc và tái sử dụng. Skill tuân theo cấu trúc thư mục nhất quán, chứa một tệp `SKILL.md` với metadata và hướng dẫn.
+
+Tóm lại, cấu trúc gồm:
+
+1. **Cấu trúc tệp**: thư mục `skill-name/` với `SKILL.md`, `scripts/`, `references/`.
+2. **Định dạng metadata**: YAML frontmatter gồm tên, mô tả, điều kiện kích hoạt, v.v.
+3. **Cơ chế khám phá**: cách tác nhân tự tìm và nạp skill.
+4. **Đảm bảo tương thích**: những gì tác nhân cần triển khai để hỗ trợ skill.
+
+Hãy hình dung nó giống `package.json` dành cho skill: giúp đảm bảo tương thích và hỗ trợ công cụ.
+
+Cấu trúc thư mục:
+
+```
+skill-name/
+├── SKILL.md              # Bắt buộc: metadata và hướng dẫn
+```
+
+Tệp `SKILL.md` chứa metadata như tên, mô tả, phiên bản cùng hướng dẫn:
+
+```markdown
+---
+name: "huggingface-model-publishing"
+description: "Publish models to Hugging Face Hub. Use when uploading models, creating model cards, or managing model versions."
+---
+# Hugging Face Model Publishing Skill
+
+...
+```
+
+**Lợi ích của ngữ cảnh dựa trên skill:**
+
+- Dùng lại giữa các dự án và nhóm.
+- Chia sẻ qua kho mã cục bộ, registry của nhóm và hệ thống quản lý phiên bản.
+- Bảo trì tại một nơi với quản lý phiên bản.
+- Kết hợp với skill khác.
+- Tự động được tác nhân tuân thủ đặc tả nạp.
+- Tuân theo tiêu chuẩn mở (Agent Skills Spec).
+
+## Tiết lộ dần: cách tác nhân nạp skill
+
+Quy trình nạp skill trong thực tế:
+
+<iframe
+    src="https://context-course-skill-loading.static.hf.space"
+    frameborder="0"
+    width="850"
+    height="450"
+></iframe>
+
+Quy trình này diễn ra tự động và minh bạch — người dùng không cần tự kích hoạt skill. Tác nhân dựa vào ngữ cảnh nhiệm vụ để tìm và nạp skill.
+
+## Ví dụ skill trong thực tế
+
+Một số skill thường được chia sẻ trong kho skill Hugging Face:
+
+| Skill | Mô tả |
+|-------|-------------|
+| [Scientific Paper Review](https://github.com/huggingface/skills/tree/main/skills/huggingface-papers) | Tìm các bài báo khoa học |
+| [model-training](https://github.com/huggingface/skills/tree/main/skills/huggingface-llm-trainer) | Huấn luyện mô hình bằng TRL và các framework phổ biến |
+| [gradio-ui-builder](https://github.com/huggingface/skills/tree/main/skills/huggingface-gradio) | Xây dựng giao diện web tương tác cho mô hình |
+
+Mỗi skill mã hóa kiến thức chuyên môn mà bạn có thể mất hàng giờ để học từ tài liệu, giúp tác nhân nhanh chóng thành thạo lĩnh vực đó.
+
+## Bước tiếp theo
+
+Bài tiếp theo tìm hiểu chính định dạng `SKILL.md`.

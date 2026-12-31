@@ -1,0 +1,227 @@
+# Cấu trúc bên trong plugin
+
+Bên trong plugin có gì tùy thuộc nền tảng dùng mô hình **ưu tiên manifest** hay **ưu tiên code**. Claude Code và Codex dùng manifest cùng thành phần plugin ở thư mục gốc. Plugin OpenCode là module JavaScript/TypeScript được nạp từ tệp cục bộ hoặc npm. Thành phần gần nhất với plugin của Pi là package khai báo trong `package.json`, có thể đóng gói skill, extension, prompt và theme.
+
+<iframe src="https://context-course-plugin-bundle.static.hf.space" frameborder="0" width="850" height="450"></iframe>
+
+## Cấu trúc plugin
+
+Không có một cấu trúc plugin chung cho mọi nền tảng:
+
+1. **Plugin ưu tiên manifest** dùng manifest `plugin.json` cùng thư mục và tệp cấu hình ở thư mục gốc như `skills/`, `.mcp.json` hoặc `.app.json`.
+2. **Plugin ưu tiên code** là module JS/TS export hook hoặc tool tùy chỉnh. Skill và cấu hình MCP là thành phần riêng.
+3. **Gói package** dùng `package.json` cùng thư mục thông dụng như `skills/` và `extensions/`.
+
+## Cấu trúc plugin theo nền tảng
+
+<hfoptions id="tool">
+<hfoption id="Claude Code">
+
+### Cấu trúc plugin Claude Code
+
+Plugin Claude Code là thư mục độc lập. Manifest nằm ở `.claude-plugin/plugin.json`; skill, hook, cấu hình MCP và thành phần khác đặt tại thư mục gốc plugin.
+
+```
+my-plugin/
+├── .claude-plugin/
+│   └── plugin.json             # Manifest plugin
+├── skills/                     # Các skill
+│   ├── analyze-text/SKILL.md
+│   ├── extract-keywords/SKILL.md
+│   └── check-reading-level/SKILL.md
+├── agents/                     # Tác nhân tùy chỉnh (tùy chọn)
+├── .mcp.json                   # Cấu hình MCP server
+├── hooks/hooks.json            # Cấu hình hook (tùy chọn)
+├── .lsp.json                   # Cấu hình LSP server (tùy chọn)
+├── settings.json               # Mặc định plugin (tùy chọn)
+└── README.md                   # Tài liệu
+```
+
+`plugin.json` trong `.claude-plugin/` khai báo plugin:
+
+```json
+{
+  "name": "text-processor-plugin",
+  "version": "1.0.0",
+  "description": "Text analysis skills powered by the text-processor MCP server",
+  "author": { "name": "Your Name" }
+}
+```
+
+Thuộc tính chính: `name` (định danh duy nhất), `version` (phiên bản semantic), `description` (chức năng) và `author` (thông tin người tạo).
+
+Chỉ đặt `plugin.json` trong `.claude-plugin/`. Skill, agent, hook, cấu hình MCP và LSP để ở thư mục gốc plugin. Khi gọi, skill có namespace:
+```
+/text-processor-plugin:analyze-text
+```
+
+**MCP server** được cấu hình trong `.mcp.json` tại thư mục gốc plugin, theo định dạng MCP scope dự án ở Học phần 2. Server có thể cục bộ hoặc từ xa:
+
+```json
+{
+  "mcpServers": {
+    "text-processor": {
+      "url": "https://YOUR-USERNAME-text-processor-mcp.hf.space/gradio_api/mcp/"
+    }
+  }
+}
+```
+</hfoption>
+
+<hfoption id="Codex">
+
+### Cấu trúc plugin Codex
+
+Plugin Codex cũng ưu tiên manifest. Manifest trỏ tới skill đóng gói, cấu hình MCP tùy chọn, tích hợp ứng dụng tùy chọn và metadata cài đặt.
+
+```
+my-codex-plugin/
+├── .codex-plugin/plugin.json   # Manifest plugin
+├── skills/                     # Skill quy trình
+├── .mcp.json                   # Cấu hình MCP (tùy chọn)
+├── .app.json                   # Tích hợp app (tùy chọn)
+├── assets/                     # Icon, ảnh chụp, logo (tùy chọn)
+└── README.md
+```
+
+```json
+{
+  "name": "text-processor-plugin",
+  "version": "1.0.0",
+  "description": "Text analysis skills powered by the text-processor MCP server",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "apps": "./.app.json",
+  "interface": { "displayName": "Text Processor" }
+}
+```
+
+Trường chính: `name`, `version`, `description`, `skills`, `mcpServers` (tùy chọn), `apps` (tùy chọn) và `interface` (metadata hiển thị khi cài trong Codex). Chỉ `plugin.json` nằm trong `.codex-plugin/`; giữ `skills/`, `.mcp.json`, `.app.json` và `assets/` ở thư mục gốc plugin.
+
+Ví dụ `.mcp.json`:
+```json
+{
+  "mcpServers": {
+    "text-processor": {
+      "url": "https://YOUR-USERNAME-text-processor-mcp.hf.space/gradio_api/mcp/"
+    }
+  }
+}
+```
+
+Ví dụ tích hợp ứng dụng tùy chọn trong `.app.json`:
+```json
+{
+  "integrations": [
+    { "name": "github", "type": "oauth", "scopes": ["repo", "user:email"] }
+  ]
+}
+```
+
+Cài từ marketplace theo hai cách:
+1. **Repo marketplace**: `.agents/plugins/marketplace.json` trong repo.
+2. **Marketplace cá nhân**: `~/.agents/plugins/marketplace.json` trên máy người dùng.
+
+Mỗi mục marketplace trỏ tới thư mục plugin bằng `source.path` tương đối có tiền tố `./` và metadata chính sách cài đặt. Bản đã cài được cache trong `~/.codex/plugins/cache/$MARKETPLACE/$PLUGIN/$VERSION/`.
+
+> [!TIP]
+> Codex có skill `$skill-creator` để dựng khung và chỉnh sửa skill trong plugin. Gọi `$skill-creator` trong phiên Codex.
+</hfoption>
+
+<hfoption id="OpenCode">
+
+### Cấu trúc plugin OpenCode
+
+Plugin OpenCode **ưu tiên code**. Không có thư mục manifest như `.claude-plugin/` hay `.codex-plugin/`. Plugin là module JavaScript/TypeScript được nạp từ thư mục plugin hoặc npm.
+
+```
+my-opencode-project/
+├── .opencode/
+│   ├── plugins/text-processor-plugin.ts
+│   └── package.json
+├── opencode.json
+└── README.md
+```
+
+Module plugin cục bộ:
+```ts
+import type { Plugin } from "@opencode-ai/plugin"
+
+export const TextProcessorPlugin: Plugin = async ({ project, client, $, directory, worktree }) => {
+  await client.app.log({
+    body: { service: "text-processor-plugin", level: "info", message: "Text Processor plugin initialized" },
+  })
+  return {
+    "tool.execute.before": async (input) => {
+      if (input.tool === "read") {
+        await client.app.log({
+          body: { service: "text-processor-plugin", level: "info", message: "Long text reads often pair well with text-analysis tools." },
+        })
+      }
+    },
+  }
+}
+```
+
+Hàm tạo plugin nhận `{ project, client, $, directory, worktree }`: dùng `client` để tương tác ngược với runtime OpenCode, `$` để chạy lệnh shell, và `directory`/`worktree` làm ngữ cảnh hệ thống tệp.
+
+`opencode.json` khi cài plugin npm:
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": ["@your-org/text-processor-plugin"]
+}
+```
+
+Đặc điểm chính:
+- Plugin cục bộ là tệp JS/TS trong `.opencode/plugins/`.
+- Có thể thêm plugin npm qua mảng `plugin` trong `opencode.json`.
+- Plugin export hook hoặc tool tùy chỉnh bằng code.
+- Cấu hình skill và MCP server riêng với plugin.
+- Phân phối qua tệp cục bộ hoặc npm package.
+</hfoption>
+
+<hfoption id="Pi">
+
+### Cấu trúc package Pi
+
+Thành phần gần plugin nhất của Pi là **Pi package**. Không có thư mục manifest ẩn. Manifest nằm trong `package.json`; Pi nạp skill, extension, prompt và theme từ thư mục gốc package.
+
+```text
+my-pi-package/
+├── package.json              # Manifest package
+├── skills/                   # Gói skill
+├── extensions/               # Extension runtime TS/JS (tùy chọn)
+├── prompts/                  # Mẫu prompt (tùy chọn)
+├── themes/                   # Theme (tùy chọn)
+└── README.md
+```
+
+```json
+{
+  "name": "text-processor-plugin",
+  "version": "1.0.0",
+  "keywords": ["pi-package"],
+  "pi": {
+    "skills": ["./skills"],
+    "extensions": ["./extensions"],
+    "prompts": ["./prompts"],
+    "themes": ["./themes"]
+  }
+}
+```
+
+Đặc điểm chính:
+- `package.json` là manifest; không có thư mục `.pi-plugin/`.
+- Skill nằm trong `skills/` và được nạp như skill Pi khác.
+- Extension bổ sung tool, lệnh, UI và handler vòng đời.
+- Có thể đóng gói prompt và theme trong cùng package.
+- Muốn dùng tool từ MCP, ghép package với `pi-mcp-adapter` và tệp `.mcp.json`.
+</hfoption>
+</hfoptions>
+
+## Ý chính
+
+Claude Code và Codex dùng gói plugin ưu tiên manifest: có `plugin.json` cùng thành phần ở thư mục gốc như `skills/`, `.mcp.json` và tệp tích hợp. OpenCode ưu tiên code: plugin là module JS/TS trong `.opencode/plugins/` hoặc npm; skill và cấu hình MCP quản lý riêng. Pi package dùng `package.json` cùng thư mục thông dụng như `skills/` và `extensions/`.
+
+Bài tiếp theo sẽ tự xây một plugin từ đầu.

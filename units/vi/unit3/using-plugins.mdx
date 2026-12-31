@@ -1,0 +1,140 @@
+# Sử dụng plugin
+
+Bài này hướng dẫn cài, cấu hình và gỡ plugin trên Claude Code, Codex, OpenCode và Pi. Cách cài khác nhau theo nền tảng: có nơi dùng marketplace, có nơi dùng thư mục cục bộ hoặc package npm.
+
+## Cài plugin
+
+### Claude Code
+
+#### Cài từ marketplace
+
+Thêm marketplace rồi cài plugin:
+```text
+/plugin marketplace add huggingface/skills
+/plugin install hf-cli@huggingface-skills
+```
+
+#### Cài từ thư mục cục bộ
+
+Khi phát triển, chạy Claude Code với `--plugin-dir` trỏ tới thư mục plugin:
+```bash
+claude --plugin-dir ./text-processor-plugin
+```
+
+### Dùng skill của plugin
+
+Skill plugin có namespace theo dạng `/<plugin-name>:<skill-name>`, ví dụ:
+```text
+/text-processor-plugin:analyze-text
+```
+
+Tác nhân cũng có thể tự kích hoạt skill dựa trên mô tả frontmatter.
+
+### Quản lý plugin đã cài
+
+Dùng `/plugin` để duyệt, bật hoặc tắt plugin. Từ marketplace, có thể cập nhật hoặc gỡ plugin bằng lệnh trong giao diện plugin.
+
+### Cấu hình plugin
+
+Kiểm tra tệp manifest, `.mcp.json` và cấu hình hook của plugin. Bí mật phải nằm trong biến môi trường; không commit token vào repo.
+
+## Cài plugin trong Codex
+
+#### Từ Plugin Browser
+
+Mở `/plugins`, tìm plugin rồi chọn cài đặt.
+
+#### Từ Personal Marketplace
+
+Thêm manifest marketplace cá nhân dưới `~/.agents/plugins/marketplace.json`, trỏ `source.path` tới thư mục plugin, rồi chọn plugin qua giao diện.
+
+#### Từ Repo Marketplace
+
+Trong repo, khai báo marketplace tại `.agents/plugins/marketplace.json`. Cách này phù hợp plugin chia sẻ trong nhóm và quản lý bằng version control.
+
+### Dùng plugin trong Codex
+
+#### Gọi trong hội thoại
+
+Mô tả nhiệm vụ; Codex có thể tự chọn skill phù hợp. Muốn gọi rõ ràng, dùng `$skill-name` hoặc tên skill có namespace theo plugin.
+
+#### Dùng skill plugin
+
+Skill được nạp theo mô tả và yêu cầu hiện tại. Nếu chưa kích hoạt, gọi bằng tên hoặc `$skill-creator` để rà soát phần mô tả và điều kiện kích hoạt.
+
+### Quản lý plugin
+
+Dùng `/plugins` để xem plugin đã cài, bật/tắt hoặc gỡ. Plugin marketplace được cache cục bộ; cập nhật theo marketplace nguồn.
+
+### Cấu hình plugin Codex
+
+Manifest `.codex-plugin/plugin.json` trỏ tới `skills/`, `.mcp.json` và `.app.json`. Cấu hình MCP server trong `.mcp.json`; tích hợp ứng dụng OAuth trong `.app.json`. Giữ token trong biến môi trường.
+
+## Cài plugin trong OpenCode
+
+### Từ tệp cục bộ
+
+Đặt module plugin trong `.opencode/plugins/`. OpenCode sẽ nạp module khi khởi chạy.
+
+### Từ npm
+
+Thêm tên package vào mảng `plugin` của `opencode.json`:
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": ["@your-org/text-processor-plugin"]
+}
+```
+
+### Thành phần được quản lý riêng
+
+Plugin OpenCode là module code. Skill nằm trong thư mục skill được hỗ trợ; MCP server cấu hình riêng trong phần `mcp` của `opencode.json`.
+
+### Dùng hành vi plugin
+
+Plugin có thể đăng ký hook hoặc tool tùy chỉnh. Sau khi cài, khởi chạy tác nhân và dùng tính năng do plugin cung cấp; hook chạy tại các sự kiện đã khai báo.
+
+### Quản lý plugin
+
+Sửa mảng `plugin` trong cấu hình để thêm hoặc bỏ package npm; với plugin cục bộ, thêm hoặc xóa tệp trong `.opencode/plugins/`.
+
+## Cài package trong Pi
+
+### Từ thư mục cục bộ
+
+Thêm package cục bộ bằng CLI Pi, hoặc khai báo đường dẫn package theo cấu hình Pi.
+
+### Từ npm hoặc git
+
+Cài package từ npm hoặc URL git theo cú pháp `pi install`. Package cần có `package.json` khai báo các thư mục skill, extension, prompt hoặc theme.
+
+### Kết hợp với MCP
+
+Pi package không thay thế MCP server. Cài `pi-mcp-adapter`, rồi cấu hình server trong `.mcp.json`.
+
+### Dùng hành vi package
+
+Skill được phát hiện như skill Pi khác; extension có thể thêm tool, lệnh, UI và handler vòng đời. Prompt và theme dùng từ package khi được khai báo.
+
+### Quản lý package
+
+Dùng lệnh quản lý package của Pi để liệt kê, cập nhật hoặc gỡ package. Có thể đặt package ở phạm vi dự án hoặc người dùng.
+
+## Các tác vụ plugin thường gặp
+
+### Cấu hình API key
+
+Lưu khóa trong biến môi trường, ví dụ `GITHUB_TOKEN`, rồi tham chiếu biến đó trong cấu hình MCP nếu nền tảng hỗ trợ. Không ghi giá trị thật vào manifest hoặc tệp version control.
+
+### Gỡ lỗi plugin
+
+- Xác nhận thư mục manifest đúng với nền tảng.
+- Kiểm tra `plugin.json` hợp lệ và đường dẫn component tồn tại.
+- Kiểm tra skill có `SKILL.md` và frontmatter bắt buộc.
+- Xem log runtime nếu module OpenCode hoặc extension Pi không nạp.
+- Kiểm tra MCP server riêng bằng lệnh client tương ứng.
+- Thử cài cục bộ trước khi phát hành marketplace.
+
+## Ý chính
+
+Cài plugin từ marketplace trên Claude Code và Codex, từ tệp hoặc npm trên OpenCode, và như package trên Pi. Plugin Claude Code/Codex dùng manifest; OpenCode dùng module code; Pi package có thể gom skill và extension. Cấu hình MCP riêng theo nền tảng, giữ bí mật trong biến môi trường và thử cục bộ trước khi chia sẻ.

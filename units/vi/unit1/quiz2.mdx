@@ -1,0 +1,180 @@
+# Trắc nghiệm 2: Xây dựng và sử dụng skill
+
+Kiểm tra kiến thức về cách xây dựng, kiểm thử và sử dụng skill theo Agent Skills Specification. Trả lời đủ 5 câu hỏi.
+
+## Câu 1: Cấu trúc thư mục skill
+
+Bạn đang xây skill kiểm tra bộ dữ liệu. Theo Agent Skills Specification, cấu trúc thư mục nên như thế nào?
+
+<Question
+choices={[
+  {
+    text: "Chỉ cần một tệp SKILL.md ở thư mục gốc dự án",
+    explain: "Cách này có thể hoạt động, nhưng không theo cấu trúc gợi ý trong đặc tả. Đặc tả mô tả bố cục có thể gồm scripts/, references/ và assets/ để sắp xếp nội dung rõ ràng.",
+    correct: false
+  },
+  {
+    text: "SKILL.md ở thư mục gốc, scripts/ chứa code hỗ trợ, references/ chứa tài liệu, assets/ chứa mẫu",
+    explain: "Chính xác! Cấu trúc này phù hợp Agent Skills Specification. SKILL.md bắt buộc ở thư mục gốc; scripts/, references/ và assets/ là tùy chọn nhưng hữu ích để tổ chức nội dung.",
+    correct: true
+  },
+  {
+    text: "Đặt mọi thứ trong thư mục scripts/ và để SKILL.md bên trong đó",
+    explain: "Không. SKILL.md phải nằm ở thư mục gốc để tác nhân dễ tìm thấy. Script hỗ trợ nằm trong scripts/, còn tệp chính ở thư mục gốc.",
+    correct: false
+  },
+  {
+    text: "Chia thư mục theo loại tác nhân (claude/, codex/, opencode/)",
+    explain: "Không. Đặc tả không phụ thuộc tác nhân. Skill dùng một định dạng chung hoạt động với mọi tác nhân được hỗ trợ, không cần tổ chức riêng theo từng tác nhân.",
+    correct: false
+  }
+]}
+/>
+
+## Câu 2: Trường frontmatter bắt buộc
+
+Theo Agent Skills Specification, hai trường frontmatter bắt buộc duy nhất trong `SKILL.md` là gì?
+
+<Question
+choices={[
+  {
+    text: "name, description, version và license",
+    explain: "version và license hữu ích nhưng tùy chọn. Chỉ có hai trường bắt buộc: name và description. Chúng giúp tác nhân tìm và hiểu skill.",
+    correct: false
+  },
+  {
+    text: "name và description",
+    explain: "Chính xác! Đặc tả yêu cầu đúng hai trường này. Name định danh skill; description giải thích skill làm gì và dùng khi nào. Mọi trường khác đều tùy chọn.",
+    correct: true
+  },
+  {
+    text: "Tất cả trường metadata (name, version, author, v.v.)",
+    explain: "Không. Nhiều trường metadata là tùy chọn. Đặc tả chỉ yêu cầu name và description.",
+    correct: false
+  },
+  {
+    text: "Ít nhất 5 trường, gồm metadata và compatibility",
+    explain: "Không. Đặc tả giữ yêu cầu tối thiểu: chỉ name và description là bắt buộc. License, compatibility và metadata là tùy chọn.",
+    correct: false
+  }
+]}
+/>
+
+## Câu 3: Kiểm tra skill trên máy
+
+Sau khi xây skill cục bộ, bước tiếp theo tốt nhất để kiểm tra là gì?
+
+<Question
+choices={[
+  {
+    text: "Tạo symlink trong thư mục skill của tác nhân, khởi chạy tác nhân và thử bằng prompt thực tế",
+    explain: "Chính xác! Điều cần biết đầu tiên là tác nhân có tìm và kích hoạt skill trong quy trình thật không. Cài cục bộ rồi thử prompt thực tế sẽ sớm phát hiện vấn đề kích hoạt và khả năng sử dụng.",
+    correct: true
+  },
+  {
+    text: "Đợi đến khi chia sẻ skill rộng rãi rồi mới thử với tác nhân",
+    explain: "Không. Hãy kiểm tra cục bộ trước để sửa vấn đề kích hoạt, tệp thiếu và hướng dẫn chưa rõ trước khi người khác phụ thuộc vào skill.",
+    correct: false
+  },
+  {
+    text: "Chỉ chạy script hỗ trợ, không cần thử tác nhân",
+    explain: "Script hỗ trợ quan trọng nhưng chưa đủ. Script có thể đúng mà skill vẫn thất bại vì mô tả không kích hoạt hoặc hướng dẫn thiếu rõ ràng.",
+    correct: false
+  },
+  {
+    text: "Tự đọc SKILL.md và cho rằng tác nhân sẽ làm theo y như vậy",
+    explain: "Không. Tự rà soát có ích, nhưng phép thử thực sự là xem tác nhân có tìm và dùng skill đúng trong phiên làm việc thật hay không.",
+    correct: false
+  }
+]}
+/>
+
+## Câu 4: Script hỗ trợ và hướng dẫn
+
+Nên phân chia nội dung giữa hướng dẫn trong `SKILL.md` và script hỗ trợ như thế nào?
+
+<Question
+choices={[
+  {
+    text: "Hướng dẫn chứa toàn bộ code có thể chạy; script chỉ để làm ví dụ tham khảo",
+    explain: "Không, ngược lại. Hướng dẫn giải thích chiến lược và các bước; script chứa code thực thi mà tác nhân có thể chạy.",
+    correct: false
+  },
+  {
+    text: "Hướng dẫn giải thích cần làm gì và vì sao; script chứa code chạy được để tác nhân thực thi",
+    explain: "Đúng! Hướng dẫn cung cấp chiến lược và định hướng; script cung cấp phần triển khai. Tách như vậy giúp skill vừa hướng dẫn vừa thực thi.",
+    correct: true
+  },
+  {
+    text: "Đưa mọi thứ vào script; hướng dẫn chỉ tóm tắt các hàm trong script",
+    explain: "Không. Hướng dẫn rất quan trọng để giải thích. Thiếu hướng dẫn rõ ràng, người dùng không biết khi nào, tại sao hoặc cách dùng script.",
+    correct: false
+  },
+  {
+    text: "Tùy skill; đặc tả không quy định cách phân chia này",
+    explain: "Đặc tả và thực hành tốt có định hướng rõ: hướng dẫn chỉ cách làm, script thực hiện. Đây là mô hình phổ biến của skill.",
+    correct: false
+  }
+]}
+/>
+
+## Câu 5: Gỡ lỗi kích hoạt
+
+Khi skill không kích hoạt ổn định, bạn nên làm gì trước tiên?
+
+<Question
+choices={[
+  {
+    text: "Lập tức thêm script hỗ trợ dù mô tả điều kiện kích hoạt còn mơ hồ",
+    explain: "Không. Nếu tác nhân không kích hoạt skill, vấn đề đầu tiên thường nằm ở mô tả điều kiện kích hoạt hoặc ví dụ, chứ không phải thiếu code hỗ trợ.",
+    correct: false
+  },
+  {
+    text: "Làm rõ mô tả rồi thử lại với prompt rõ ràng và prompt còn mơ hồ",
+    explain: "Chính xác! Mô tả rõ ràng cùng thử nghiệm bằng prompt thực tế giúp kích hoạt ổn định. Hãy sửa điều kiện kích hoạt trước khi tăng độ phức tạp.",
+    correct: true
+  },
+  {
+    text: "Đổi tên thư mục skill nhưng giữ nguyên mô tả",
+    explain: "Không. Tên thư mục hữu ích cho tổ chức, nhưng kích hoạt thường dựa trên mô tả và ví dụ mà tác nhân đối chiếu.",
+    correct: false
+  },
+  {
+    text: "Biến skill trở lại thành prompt dài dùng một lần cho mỗi cuộc trò chuyện",
+    explain: "Không. Cách này bỏ đi lợi ích tái sử dụng và tiết lộ dần mà skill được tạo ra để mang lại.",
+    correct: false
+  }
+]}
+/>
+
+---
+
+## Tính điểm
+
+Đếm số câu trả lời đúng:
+- **5/5**: Xuất sắc! Bạn đã hiểu cách phát triển skill và Agent Skills Specification. Sẵn sàng tự xây skill.
+- **4/5**: Bạn hiểu khá tốt. Ôn lại câu trả lời sai trước khi tiếp tục.
+- **3/5 trở xuống**: Hãy xem lại các bài xây dựng và sử dụng skill.
+
+## Tóm tắt
+
+Bạn đã hoàn thành Trắc nghiệm 2! Giờ bạn đã hiểu:
+- Cách tổ chức skill theo Agent Skills Specification
+- Trường frontmatter nào bắt buộc và trường nào tùy chọn
+- Cách kiểm tra skill cục bộ với tác nhân thật
+- Cách phân chia nội dung giữa hướng dẫn và script thực thi
+- Cách gỡ lỗi khi skill không kích hoạt
+
+Đây là những kỹ năng cốt lõi để xây dựng và duy trì skill chất lượng.
+
+## Bước tiếp theo
+
+Bạn đã hoàn thành Học phần 1: Agent Skill! Giờ bạn có thể:
+- Xây skill theo Agent Skills Specification
+- Dùng skill với Claude Code, Codex và các tác nhân khác
+- Kiểm tra skill trong dự án thực tế
+- Viết hướng dẫn và script hỗ trợ rõ ràng
+
+Tiếp theo là **Học phần 2: Model Context Protocol (MCP)**, nơi bạn sẽ học cách tích hợp công cụ và API bên ngoài với tác nhân lập trình.
+
+Sẵn sàng tìm hiểu MCP chưa?

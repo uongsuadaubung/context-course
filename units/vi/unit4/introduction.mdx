@@ -1,0 +1,101 @@
+# Học phần 4: Tác nhân con
+
+Tác nhân con là các phiên bản tác nhân độc lập do tác nhân cha khởi chạy để xử lý nhiệm vụ nhỏ, thường chạy song song. Mỗi tác nhân có cửa sổ ngữ cảnh, giới hạn thực thi và quyền truy cập công cụ riêng, sau đó gửi kết quả về tác nhân cha.
+
+```
+Tác nhân cha (nhiệm vụ chính)
+    │
+    ├─→ Tác nhân con 1 (việc A) — ngữ cảnh và công cụ riêng
+    ├─→ Tác nhân con 2 (việc B) — ngữ cảnh và công cụ riêng
+    └─→ Tác nhân con 3 (việc C) — ngữ cảnh và công cụ riêng
+
+    Chờ tất cả → Tổng hợp kết quả → Câu trả lời cuối
+```
+
+## Giới hạn của quy trình chỉ có một tác nhân
+
+Một tác nhân đơn lẻ thường gặp một số vấn đề: nhiệm vụ lớn làm tràn cửa sổ ngữ cảnh; công việc chạy tuần tự dù có thể song song; yêu cầu tác nhân giỏi mọi thứ khiến trọng tâm bị loãng; nhiệm vụ không liên quan chen vào cùng mạch suy luận; và một lỗi có thể làm hỏng cả quy trình vì không có cách ly. Tác nhân con xử lý tất cả vấn đề này.
+
+## Năm trường hợp nên dùng tác nhân con
+
+Có năm dấu hiệu rõ ràng cho thấy tác nhân con phù hợp:
+
+### 1. Nhiệm vụ cần nghiên cứu nhiều
+
+Khi cần đọc từ 10 tệp hoặc tài liệu trở lên:
+```
+Cha: "Tóm tắt kiến trúc của chúng ta"
+├─ Con A: Đọc và tóm tắt tài liệu backend (50 tệp)
+├─ Con B: Đọc và tóm tắt tài liệu frontend (40 tệp)
+└─ Con C: Đọc và tóm tắt tài liệu cơ sở dữ liệu (30 tệp)
+Cha: Gộp các bản tóm tắt thành tổng quan kiến trúc
+```
+
+### 2. Nhiều nhiệm vụ độc lập
+
+Khi có từ 3 phần việc trở lên và chúng không phụ thuộc nhau:
+```
+Cha: "Chuẩn bị báo cáo ra mắt"
+├─ Con A: Thu thập chỉ số bán hàng (2 giờ gọi API)
+├─ Con B: Tổng hợp danh sách tính năng từ GitHub (1 giờ)
+└─ Con C: Thu thập ý kiến người dùng từ khảo sát (1 giờ)
+Cha: Tổng hợp thành một báo cáo
+```
+
+Một tác nhân đơn lẻ mất 4 giờ. Tác nhân con mất khoảng 2 giờ nhờ chạy song song.
+
+### 3. Kiểm tra bằng góc nhìn mới
+
+Khi cần đánh giá khách quan hoặc xác minh độc lập:
+```
+Cha: "Triển khai hệ thống thanh toán"
+├─ Con A: Triển khai tính năng
+└─ Con B (chỉ đọc): Rà soát lỗi trong phần triển khai
+```
+
+Tác nhân kiểm tra không biết các lựa chọn khi triển khai nên có thể phát hiện thiếu sót.
+
+### 4. Xác minh trước khi commit
+
+Khi muốn kiểm tra độc lập trước khi gộp thay đổi:
+```
+Cha: "Đề xuất thay đổi code"
+├─ Con A: Viết code
+└─ Con B (chỉ đọc): Rà soát bảo mật trước khi commit
+```
+
+Việc này giúp ngăn code kém chất lượng lọt vào kho mã.
+
+### 5. Quy trình dạng pipeline
+
+Khi nhiệm vụ có các giai đoạn tuần tự rõ ràng:
+```
+Cha điều phối:
+├─ Giai đoạn thiết kế
+│  └─ Tác nhân con: Thiết kế schema API
+├─ Giai đoạn triển khai
+│  └─ Tác nhân con: Viết code (dựa trên thiết kế ở giai đoạn 1)
+└─ Giai đoạn kiểm thử
+   └─ Tác nhân con: Kiểm thử code (dựa trên kết quả giai đoạn 2)
+```
+
+Phân chia trách nhiệm rõ ràng và dễ theo dõi. Một tác nhân đơn lẻ cũng có thể làm tuần tự, nhưng mỗi tác nhân con có cửa sổ ngữ cảnh tách biệt. Tác nhân kiểm thử chỉ nhận code hoàn chỉnh, không phải toàn bộ lịch sử thảo luận thiết kế và quyết định triển khai của tác nhân cha. Nhờ vậy mỗi giai đoạn tập trung, tránh ngữ cảnh phình to làm giảm chất lượng ở pipeline dài. Tác nhân con cũng có thể soi xét kỹ hơn công việc của giai đoạn trước.
+
+## Dấu hiệu mạnh: “10+ tệp”
+
+Hãy cân nhắc dùng tác nhân con nếu bạn nghĩ:
+- “Tôi cần đọc hơn 10 tệp để hiểu việc này.”
+- “Tôi đang làm từ 3 phần việc độc lập trở lên.”
+- “Tôi muốn có ý kiến thứ hai.”
+
+## Lợi ích của tác nhân con
+
+Tác nhân con cho phép chạy song song nhiều nhiệm vụ, cấp cửa sổ ngữ cảnh riêng để tránh tràn, hỗ trợ quyền truy cập công cụ chuyên biệt, cách ly lỗi để một sự cố không làm hỏng cả quy trình, mở rộng mà không làm tác nhân cha chậm lại và chia nhỏ độ phức tạp thành các phần dễ quản lý.
+
+## Khi nào không nên dùng tác nhân con
+
+Tránh dùng chúng cho công việc phụ thuộc tuần tự khi việc B cần đầu ra của việc A, chỉnh sửa song song cùng một tệp dễ xung đột, việc nhỏ mà chi phí khởi chạy lớn hơn lợi ích, hoặc quy trình cần hơn năm tác nhân chuyên biệt khiến điều phối trở nên rối rắm.
+
+## Bạn sẽ học gì
+
+Học phần này trình bày các mô hình tác nhân con (fan-out/fan-in, pipeline, supervisor, swarm), dấu hiệu cho thấy nhiệm vụ cần tác nhân con, cách gọi chúng trong Claude Code và Codex, cùng pipeline thực hành nghiên cứu–triển khai–đánh giá.

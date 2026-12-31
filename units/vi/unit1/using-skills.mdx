@@ -1,0 +1,204 @@
+# Sử dụng skill với tác nhân lập trình
+
+Agent Skills Specification giữ định dạng `SKILL.md` nhất quán giữa các tác nhân. Điểm khác nhau là mỗi tác nhân tìm skill ở thư mục nào và cách cài đặt.
+
+## Skill nằm ở đâu
+
+Tác nhân tìm skill trong các thư mục đã biết. Tạo skill bằng cách đặt `SKILL.md` trong thư mục con có tên riêng tại một trong các đường dẫn sau:
+
+<hfoptions id="tool">
+<hfoption id="Claude Code">
+
+| Phạm vi | Đường dẫn | Áp dụng |
+|-------|------|------------|
+| Cá nhân | `~/.claude/skills/<name>/SKILL.md` | Mọi dự án của bạn |
+| Dự án | `.claude/skills/<name>/SKILL.md` | Chỉ dự án này |
+
+Claude Code theo dõi thay đổi; thêm, sửa hoặc xóa skill có hiệu lực trong phiên hiện tại mà không cần khởi động lại.
+</hfoption>
+
+<hfoption id="Codex">
+
+| Phạm vi | Đường dẫn |
+|-------|------|
+| Repo | `.agents/skills/<name>/SKILL.md` |
+| Người dùng | `~/.agents/skills/<name>/SKILL.md` |
+| Quản trị viên | `/etc/codex/skills/<name>/SKILL.md` |
+
+Codex tìm skill ở cả ba nơi. Nếu trùng tên, bản repo được ưu tiên, rồi đến bản người dùng, sau cùng là bản quản trị viên.
+</hfoption>
+
+<hfoption id="OpenCode">
+
+**Đường dẫn theo dự án:** `.opencode/skills/<name>/SKILL.md`, `.claude/skills/<name>/SKILL.md`, `.agents/skills/<name>/SKILL.md`.
+
+**Đường dẫn toàn cục:** `~/.config/opencode/skills/<name>/SKILL.md`, `~/.claude/skills/<name>/SKILL.md`, `~/.agents/skills/<name>/SKILL.md`.
+
+OpenCode đi ngược từ thư mục làm việc hiện tại tới git root và kiểm tra từng cấp.
+</hfoption>
+
+<hfoption id="Pi">
+
+| Phạm vi | Đường dẫn |
+|-------|------|
+| Dự án | `.pi/skills/<name>/SKILL.md` |
+| Repo dùng chung | `.agents/skills/<name>/SKILL.md` |
+| Người dùng | `~/.pi/agent/skills/<name>/SKILL.md` |
+| Người dùng dùng chung | `~/.agents/skills/<name>/SKILL.md` |
+
+Pi quét đường dẫn riêng và cây `.agents/skills/` dùng chung, nên cùng skill dùng được trong Pi và harness khác mà không cần nhân bản.
+</hfoption>
+</hfoptions>
+
+## Cài skill
+
+Ta dùng skill `hf-cli` trong [kho skill Hugging Face](https://github.com/huggingface/skills) làm ví dụ. Skill cho tác nhân dùng Hugging Face Hub CLI để tải xuống, tải lên và quản lý repo.
+
+HF CLI cũng có trình cài skill dùng chung nhiều tác nhân:
+```bash
+# Cài cục bộ trong dự án
+hf skills add
+
+# Tạo symlink theo tác nhân
+hf skills add --claude
+hf skills add --codex --opencode --global
+```
+
+<hfoptions id="tool">
+<hfoption id="Claude Code">
+
+Skill được phân phối dưới dạng plugin qua marketplace. Trong phiên Claude Code, thêm marketplace rồi cài plugin chứa skill:
+```text
+/plugin marketplace add huggingface/skills
+/plugin install hf-cli@huggingface-skills
+```
+
+Dùng `/plugin` để duyệt, bật hoặc tắt plugin. Skill được đặt namespace dạng `/<plugin-name>:<skill-name>`, ví dụ `/hf-cli:download-model`, để tránh xung đột.
+</hfoption>
+
+<hfoption id="Codex">
+
+Dùng trình cài skill tích hợp cho skill được chọn lọc:
+```text
+$skill-installer hf-cli
+```
+
+Hoặc cài toàn bộ plugin Hugging Face bằng `/plugins`, chọn “Hugging Face” rồi chọn cài.
+</hfoption>
+
+<hfoption id="OpenCode">
+
+Tạo thư mục skill ở đường dẫn được hỗ trợ rồi thêm `SKILL.md`:
+```bash
+hf skills add
+```
+
+Lệnh tạo `.agents/skills/hf-cli/SKILL.md`; OpenCode tự tìm skill.
+
+Có thể điều khiển quyền dùng skill trong `opencode.json`:
+```json
+{
+  "permission": {
+    "skill": {
+      "*": "allow",
+      "experimental-*": "ask"
+    }
+  }
+}
+```
+</hfoption>
+
+<hfoption id="Pi">
+
+Pi tìm cây `.agents/skills/` do `hf skills add` tạo, nên quy trình đơn giản nhất:
+```bash
+# Tạo .agents/skills/hf-cli/SKILL.md
+hf skills add
+# Khởi động Pi trong cùng repo
+pi
+```
+
+Để thử một lần, có thể nạp skill rõ ràng bằng `pi --skill /absolute/path/to/SKILL.md`.
+</hfoption>
+</hfoptions>
+
+## Gọi skill
+
+Sau khi cài, skill kích hoạt theo hai cách: ngầm định (tác nhân ghép yêu cầu với mô tả skill) hoặc tường minh (bạn gọi tên skill).
+
+<hfoptions id="tool">
+<hfoption id="Claude Code">
+```text
+# Ngầm định — Claude ghép yêu cầu với mô tả skill
+Download the latest version of meta-llama/Llama-4-Scout-17B-16E
+# Tường minh — gọi skill plugin theo namespace
+/hf-cli:download-model
+```
+</hfoption>
+<hfoption id="Codex">
+```bash
+# Ngầm định — Codex chọn theo mức phù hợp với nhiệm vụ
+codex "Upload my model to the Hub"
+# Tường minh — nhắc tên skill
+$hf-cli
+```
+</hfoption>
+<hfoption id="OpenCode">
+
+Tác nhân gọi skill qua tool `skill` gốc bằng cách truyền tên skill. OpenCode tự ghép nhiệm vụ dựa trên description trong frontmatter.
+</hfoption>
+<hfoption id="Pi">
+```text
+# Ngầm định — Pi chọn skill theo nhiệm vụ
+Upload my model to the Hub
+# Tường minh — ép dùng skill
+/skill:hf-cli Upload my model to the Hub
+```
+</hfoption>
+</hfoptions>
+
+## Gỡ lỗi skill
+
+### Skill không kích hoạt
+
+**Vấn đề:** Đã cài nhưng tác nhân không dùng skill.
+
+Kiểm tra `description` có từ khóa phù hợp yêu cầu, dùng thuật ngữ đúng mục tiêu skill, hoặc gọi tường minh. Mô tả “Hugging Face Hub CLI for downloading, uploading, and managing repositories” có thể khớp yêu cầu chứa “upload”, “download” hoặc “Hugging Face”; yêu cầu mơ hồ “đẩy tệp đi đâu đó” có thể không khớp.
+
+### Skill có được kích hoạt không?
+
+Cách nhanh nhất để gỡ lỗi là thử độ nhạy kích hoạt:
+1. Gửi prompt rõ ràng chắc chắn khớp mô tả.
+2. Gửi prompt mơ hồ hơn giống yêu cầu người dùng thực.
+3. Nếu chỉ prompt đầu hoạt động, chỉnh `description` đến khi cả hai đều kích hoạt ổn định.
+
+Với Codex, `$skill-creator` có thể nhận skill, prompt thất bại và hành vi mong muốn để cải thiện mô tả mà không viết lại toàn bộ. Với Claude Code và OpenCode, tự sửa frontmatter rồi thử lại trong cùng dự án.
+
+### Không tìm thấy skill
+
+Xác nhận skill nằm đúng thư mục:
+- Claude Code: `ls .claude/skills/hf-cli/SKILL.md` hoặc dùng `/plugin` kiểm tra plugin đã cài.
+- Codex: `ls .agents/skills/hf-cli/SKILL.md`.
+- OpenCode: `ls .opencode/skills/hf-cli/SKILL.md`.
+- Pi: kiểm tra `.pi/skills/hf-cli/SKILL.md` và `.agents/skills/hf-cli/SKILL.md`; Pi cũng tìm thư mục cấp người dùng `~/.pi/agent/skills/` và `~/.agents/skills/`.
+
+### Xung đột skill
+
+Nếu nhiều skill có chức năng chồng lấn, viết `description` đủ cụ thể để tác nhân phân biệt. Ví dụ skill kiểm tra dữ liệu và skill đăng dữ liệu cần phạm vi rõ.
+
+## Thực hành tốt
+
+Tổ chức skill theo lĩnh vực để tác nhân tìm được chức năng liên quan:
+```text
+.claude/skills/
+├── hf-cli/SKILL.md
+├── dataset-validation/SKILL.md
+├── model-training/SKILL.md
+└── model-evaluation/SKILL.md
+```
+
+Mỗi skill tập trung vào một nhiệm vụ. Nếu `SKILL.md` vượt 500 dòng, hãy tách thành nhiều skill hoặc chuyển tài liệu tham khảo sang tệp hỗ trợ trong cùng thư mục.
+
+## Bước tiếp theo
+
+Bài tiếp theo, ta sẽ tự xây skill từ đầu.

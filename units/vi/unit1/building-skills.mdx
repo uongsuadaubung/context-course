@@ -1,0 +1,220 @@
+# Xây dựng skill đầu tiên
+
+Trong bài này, bạn sẽ tự xây **Hugging Face Dataset Validation Skill**: kiểm tra định dạng và schema bộ dữ liệu, phát hiện vấn đề chất lượng thường gặp và in báo cáo ngắn. Kết thúc bài, bạn có skill chạy cục bộ với tác nhân và tuân theo Agent Skills Specification.
+
+## Bước 1: Tạo cấu trúc thư mục skill
+
+```bash
+mkdir hf-dataset-validation
+cd hf-dataset-validation
+mkdir -p scripts references assets
+touch SKILL.md .gitignore requirements.txt
+```
+
+Cấu trúc:
+```
+hf-dataset-validation/
+├── SKILL.md
+├── requirements.txt
+├── .gitignore
+├── scripts/validate_dataset.py
+├── scripts/generate_report.py
+├── references/examples.md
+└── assets/validation-template.txt
+```
+
+## Bước 2: Viết tệp SKILL.md
+
+Tạo frontmatter và chỉ dẫn:
+
+````markdown
+---
+name: "hf-dataset-validation"
+description: "Validate Hugging Face datasets for schema, format, and data quality issues. Use when checking datasets before publishing, training, or sharing."
+license: "MIT"
+compatibility: "Python 3.8+, requires pandas and datasets"
+metadata:
+  author: "your-username"
+  version: "1.0.0"
+---
+
+# Dataset Validation Skill
+
+## Tổng quan
+Kiểm tra bộ dữ liệu Hugging Face về schema, chất lượng dữ liệu,
+định dạng (CSV, Parquet, Arrow, JSON) và kích thước.
+Dùng skill trước khi đăng dataset hoặc dùng để huấn luyện.
+
+## Điều kiện tiên quyết
+- [ ] Python 3.8+
+- [ ] pandas (`pip install pandas`)
+- [ ] datasets (`pip install datasets`)
+- [ ] Tệp dataset truy cập được cục bộ
+
+## Hướng dẫn
+### 1. Cài dependency
+```bash
+pip install pandas datasets numpy
+```
+
+### 2. Xác định định dạng
+```python
+file_path = "data/my_dataset.csv"
+if file_path.endswith('.csv'):
+    print("Format: CSV")
+elif file_path.endswith('.parquet'):
+    print("Format: Parquet")
+elif file_path.endswith('.json'):
+    print("Format: JSON")
+else:
+    print("Unknown format")
+```
+
+### 3. Nạp và kiểm tra sơ bộ
+```python
+import pandas as pd
+df = pd.read_csv("data/my_dataset.csv")
+print(f"Shape: {df.shape}")
+print(f"Columns: {list(df.columns)}")
+print(f"Data types:\n{df.dtypes}")
+```
+
+### 4. Kiểm tra schema
+```python
+expected_columns = {'text', 'label', 'split'}
+actual_columns = set(df.columns)
+missing = expected_columns - actual_columns
+if missing:
+    print(f"ERROR: Missing columns: {missing}")
+extra = actual_columns - expected_columns
+if extra:
+    print(f"WARNING: Extra columns: {extra}")
+if df['label'].dtype not in ['int64', 'object']:
+    print("WARNING: label column should be integer or string")
+```
+
+### 5. Kiểm tra chất lượng
+```python
+missing_count = df.isna().sum()
+if missing_count.any():
+    print(missing_count[missing_count > 0])
+duplicates = df.duplicated().sum()
+if duplicates > 0:
+    print(f"WARNING: {duplicates} duplicate rows found")
+for col in df.select_dtypes(include='object').columns:
+    empty = (df[col].str.strip() == '').sum()
+    if empty > 0:
+        print(f"WARNING: Column '{col}' has {empty} empty strings")
+```
+
+### 6. Tạo báo cáo
+```bash
+python scripts/validate_dataset.py data/my_dataset.csv
+```
+Báo cáo có tóm tắt dataset, chỉ số chất lượng, vấn đề, khuyến nghị và gợi ý khắc phục.
+````
+
+## Lỗi thường gặp và cách xử lý
+
+### Lỗi encoding khi đọc CSV
+
+Thử `utf-8`, `latin-1`, `iso-8859-1`, dừng ở encoding đọc được:
+```python
+encodings = ['utf-8', 'latin-1', 'iso-8859-1']
+for encoding in encodings:
+    try:
+        df = pd.read_csv("file.csv", encoding=encoding)
+        print(f"Success with {encoding}")
+        break
+    except Exception:
+        continue
+```
+
+### Lỗi bộ nhớ với tệp lớn
+
+Đọc theo khối bằng `pd.read_csv("large_file.csv", chunksize=10000)` rồi xử lý từng khối.
+
+### Tên cột không nhất quán
+
+Chuẩn hóa tên cột: `df.columns = df.columns.str.lower().str.replace(' ', '_')`.
+
+## Script hỗ trợ
+
+### `scripts/validate_dataset.py`
+
+Script nên kiểm tra tệp tồn tại, đọc CSV, ghi metadata (số hàng, cột, kiểu dữ liệu), phát hiện giá trị thiếu, hàng trùng và chuỗi rỗng. Nếu đọc lỗi, đưa thông tin vào `errors`; vấn đề chất lượng vào `warnings`; in báo cáo JSON và thoát mã khác 0 khi có lỗi.
+
+### `scripts/generate_report.py`
+
+Tạo báo cáo dễ đọc gồm thống kê cơ bản (số hàng, cột, bộ nhớ), thông tin từng cột, dữ liệu thiếu/trùng và khuyến nghị xử lý. Có thể đề xuất bỏ hàng trùng, ghi lại các bước tiền xử lý, thêm LICENSE và README.
+
+## Bước 3: Thêm tài liệu
+
+Tạo `references/examples.md` với lệnh kiểm tra CSV, JSON output mẫu và ví dụ import `validate_csv()` từ Python. Giữ ví dụ ngắn để người dùng xác nhận kết quả nhanh.
+
+## Bước 4: Tạo requirements.txt
+
+```text
+pandas>=1.3.0
+datasets>=2.0.0
+numpy>=1.20.0
+```
+
+## Bước 5: Kiểm thử skill
+
+Tạo dữ liệu thử và chạy cả validator lẫn report generator:
+```bash
+mkdir -p test_data
+cat > test_data/sample.csv << 'EOF'
+text,label,split
+Hello world,0,train
+Great job,1,train
+This is bad,0,test
+EOF
+python scripts/validate_dataset.py test_data/sample.csv
+python scripts/generate_report.py test_data/sample.csv
+```
+
+Output mong đợi có số hàng/cột, kiểu dữ liệu, giá trị thiếu, hàng trùng và khuyến nghị chất lượng.
+
+## Bước 6: Quản lý phiên bản (tùy chọn)
+
+Nếu định tiếp tục chỉnh sửa hoặc chia sẻ, quản lý skill như dự án phần mềm nhỏ:
+```bash
+git init
+git add .
+git commit -m "Initial dataset validation skill"
+```
+
+Thêm `.gitignore`, tạo `LICENSE` khi sẵn sàng phát hành và dùng version control để review thay đổi.
+
+## Bước 7: Thử với tác nhân
+
+Khi phát triển cục bộ, tạo symlink skill vào thư mục của tác nhân để thay đổi có hiệu lực ngay. Sao chép thư mục cũng được, nhưng symlink tiện khi chỉnh giữa phiên.
+
+> [!NOTE]
+> Lệnh dưới dùng symlink Unix (`ln -s`). Trên Windows, sao chép thư mục hoặc tạo directory symlink trong PowerShell bằng `New-Item -ItemType SymbolicLink -Path <destination> -Target <source>`.
+
+Ví dụ Claude Code:
+```bash
+mkdir my_project && cd my_project
+mkdir -p .claude/skills
+ln -s /absolute/path/to/hf-dataset-validation .claude/skills/hf-dataset-validation
+claude
+```
+
+Codex dùng `.agents/skills/`, OpenCode dùng `.opencode/skills/`, Pi dùng `.pi/skills/`. Yêu cầu: “Validate my dataset at test_data/sample.csv”. Tác nhân cần tìm skill, ghép nhiệm vụ với mô tả, nạp `SKILL.md` và chạy script hỗ trợ nếu cần.
+
+## Bước 8: Gỡ lỗi kích hoạt và cải thiện mô tả
+
+Thử prompt rõ và prompt tự nhiên:
+```text
+Prompt 1: "Validate my dataset at test_data/sample.csv before I use it for training."
+Prompt 2: "Can you check whether this CSV is ready to share?"
+```
+
+Nếu prompt 1 chạy mà prompt 2 không, description còn hẹp. Chỉnh để cả hai kích hoạt. Codex có `$skill-creator`; Claude Code và OpenCode thì sửa frontmatter rồi thử lại trong cùng dự án.
+
+## Bước tiếp theo
+
+Bạn đã có skill hoạt động. Tiếp tục điều chỉnh mô tả và script hỗ trợ khi sử dụng để skill luôn hữu ích.

@@ -1,0 +1,147 @@
+# Các mô hình phối hợp tác nhân con
+
+Quy trình nhiều tác nhân thường rơi vào một số mô hình quen thuộc. Bài này trình bày bốn mô hình phù hợp với phần lớn hệ thống bạn sẽ xây.
+
+<iframe src="https://context-course-subagent-patterns.static.hf.space" frameborder="0" width="850" height="450"></iframe>
+
+## Mô hình 1: Fan-out / Fan-in
+
+**Là gì:** Khởi chạy nhiều tác nhân con song song cho các nhiệm vụ độc lập, sau đó tổng hợp kết quả.
+
+**Khi dùng:** Nhiệm vụ độc lập, không phụ thuộc lẫn nhau.
+
+**Ví dụ:** Đánh giá 5 mô hình trên cùng benchmark.
+```
+Cha: "So sánh các mô hình"
+├─ Con 1: Đánh giá A → 92%
+├─ Con 2: Đánh giá B → 89%
+├─ Con 3: Đánh giá C → 94%
+├─ Con 4: Đánh giá D → 88%
+└─ Con 5: Đánh giá E → 91%
+Cha: Tổng hợp → Báo cáo xếp hạng
+```
+
+**Mã giả:**
+```text
+parent_agent:
+    subagents = []
+    for model in [A, B, C, D, E]:
+        subagents.append(spawn(task=f"Evaluate {model}", context={model}))
+    results = wait_all(subagents)
+    return aggregate(results)
+```
+
+**Ưu điểm:** Chạy song song hoàn toàn, nhanh, dễ mở rộng. **Nhược điểm:** Tổng thời gian bằng tác nhân con chậm nhất.
+
+## Mô hình 2: Pipeline
+
+**Là gì:** Nối các tác nhân con sao cho đầu ra của giai đoạn trước thành đầu vào giai đoạn sau.
+
+**Khi dùng:** Xử lý tuần tự, dữ liệu đi qua các giai đoạn.
+
+**Ví dụ:** Dữ liệu thô → trích xuất → làm sạch → phân tích → báo cáo.
+```
+Dữ liệu thô → [Con 1: Trích xuất] → [Con 2: Làm sạch]
+            → [Con 3: Phân tích] → [Con 4: Báo cáo] → Báo cáo cuối
+```
+
+**Mã giả:**
+```text
+parent_agent:
+    data = load_raw_data()
+    extracted = spawn(task="Extract", input=data).wait()
+    cleaned = spawn(task="Clean", input=extracted).wait()
+    analyzed = spawn(task="Analyze", input=cleaned).wait()
+    return spawn(task="Report", input=analyzed).wait()
+```
+
+**Ưu điểm:** Giai đoạn rõ, dễ theo dõi, lỗi được khoanh vùng. **Nhược điểm:** Không song song vì mỗi giai đoạn phải đợi giai đoạn trước.
+
+## Mô hình 3: Supervisor (phân cấp)
+
+**Là gì:** Tác nhân cha điều phối nhiều tác nhân con chuyên biệt, mỗi tác nhân có công cụ và chuyên môn khác nhau.
+
+**Khi dùng:** Nhiệm vụ phức tạp cần nhiều chuyên gia.
+
+**Ví dụ:** Báo cáo ra mắt sản phẩm cần dữ liệu bán hàng, kỹ thuật và marketing.
+```
+Tác nhân cha (điều phối)
+├─ Con bán hàng (CRM, doanh thu)
+├─ Con kỹ thuật (GitHub API, triển khai)
+└─ Con marketing (analytics, mạng xã hội)
+Cha tổng hợp → Báo cáo ra mắt
+```
+
+**Mã giả:**
+```text
+sales = spawn(task="Get sales metrics", tools=[crm, revenue_db])
+engineering = spawn(task="Get feature status", tools=[github, ci_cd])
+marketing = spawn(task="Get market sentiment", tools=[analytics, social])
+results = wait_all([sales, engineering, marketing])
+return combine(results)
+```
+
+**Ưu điểm:** Tác nhân chuyên biệt, phân quyền công cụ rõ và chạy song song. **Nhược điểm:** Điều phối phức tạp hơn.
+
+## Mô hình 4: Swarm (cộng tác)
+
+**Là gì:** Nhiều tác nhân con cùng xem xét một vấn đề, so sánh cách tiếp cận và hội tụ về giải pháp tốt nhất.
+
+**Khi dùng:** Vấn đề phức tạp, nhiều góc nhìn sẽ cải thiện chất lượng.
+
+**Ví dụ:** Review thiết kế với tác nhân kiến trúc, bảo mật và hiệu năng.
+```
+Cha: "Thiết kế API mới"
+├─ Con 1 (kiến trúc): Rà soát cấu trúc
+├─ Con 2 (bảo mật): Tìm lỗ hổng
+└─ Con 3 (hiệu năng): Tìm điểm nghẽn
+Cha: Kết hợp góp ý → Thiết kế cuối
+```
+
+**Ưu điểm:** Nhiều góc nhìn giúp phát hiện điểm mù. **Nhược điểm:** Có thể chậm vì cần nhiều vòng.
+
+## So sánh mô hình
+
+| Mô hình | Trường hợp dùng | Song song | Điều phối |
+|---------|-------------|-------------|--------------|
+| **Fan-out/Fan-in** | Nhiệm vụ độc lập | Cao | Thấp |
+| **Pipeline** | Giai đoạn tuần tự | Không | Trung bình |
+| **Supervisor** | Nhiều chuyên gia | Trung bình–cao | Trung bình–cao |
+| **Swarm** | Thiết kế cộng tác | Thấp–trung bình | Cao |
+
+## Khi nào KHÔNG nên dùng tác nhân con
+
+### 1. Công việc tuần tự phụ thuộc nhau
+```text
+# Không nên: việc 2 phụ thuộc việc 1
+subagent_a = spawn(task="Set up environment").wait()
+subagent_b = spawn(task="Deploy code", input=subagent_a).wait()
+# Tốt hơn: dùng một tác nhân cho việc tuần tự
+single_agent(task="Set up environment, then deploy")
+```
+
+### 2. Nhiều tác nhân sửa cùng tệp
+```text
+# Không nên: cùng sửa app.py sẽ xung đột
+subagent_a = spawn(task="Add feature A to app.py")
+subagent_b = spawn(task="Add feature B to app.py")
+# Tốt hơn: chia việc trên các tệp riêng
+```
+
+### 3. Việc nhỏ, nhanh
+```text
+# Không nên: chi phí khởi chạy 1–2 giây, việc chỉ mất 0.1 giây
+subagent = spawn(task="Format this JSON")
+# Tốt hơn: xử lý ngay trong tác nhân cha
+formatted = json.dumps(data)
+```
+
+### 4. Quá nhiều tác nhân chuyên biệt
+
+Không nên tạo hàng chục tác nhân chuyên biệt. Hãy gom theo vai trò, chẳng hạn một kiến trúc sư trưởng và một nhóm triển khai.
+
+## Ý chính
+
+Fan-out/fan-in chạy song song việc độc lập; pipeline nối các giai đoạn; supervisor điều phối chuyên gia; swarm cùng rà soát một sản phẩm. Dùng tác nhân con khi có nhiều tệp hoặc nhiều việc độc lập; chọn một tác nhân cho việc nhỏ và quy trình phụ thuộc chặt.
+
+Bài tiếp theo hướng dẫn gọi tác nhân con trong Claude Code và Codex.

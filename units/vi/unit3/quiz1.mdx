@@ -1,0 +1,62 @@
+# Trắc nghiệm 1: Kiến thức cơ bản về plugin
+
+Kiểm tra hiểu biết của bạn về plugin, cấu trúc bên trong và sự khác nhau giữa các nền tảng.
+
+## Câu 1: Plugin là gì?
+
+<Question choices={[
+  { text: "Plugin là một quy trình có thể tái sử dụng, ví dụ tính ROI", explain: "Đó là skill, không phải plugin. Plugin là bề mặt mở rộng lớn hơn, bao quanh hành vi có thể tái sử dụng." },
+  { text: "Plugin là tập hợp công cụ cung cấp quyền truy cập chuẩn hóa tới API bên ngoài", explain: "Đó là MCP server. Plugin có phạm vi mở rộng rộng hơn MCP." },
+  { text: "Plugin là bề mặt mở rộng có thể tái sử dụng; Claude Code và Codex dùng gói plugin, còn plugin OpenCode là module code nạp từ tệp hoặc npm", explain: "Chính xác! Cấu trúc cụ thể tùy nền tảng. Claude Code và Codex ưu tiên manifest, còn plugin OpenCode ưu tiên code.", correct: true },
+  { text: "Plugin là tệp văn bản mô tả cách dùng công cụ của tác nhân", explain: "Đó giống tài liệu hơn, không phải plugin. Plugin là gói thực sự có thành phần thực thi." }
+]}/>
+
+## Câu 2: `plugin.json` có tác dụng gì?
+
+<Question choices={[
+  { text: "Với Claude Code và Codex, plugin.json cho tác nhân biết danh tính plugin và vị trí các thành phần đi kèm", explain: "Chính xác! Trên nền tảng ưu tiên manifest, plugin.json định danh plugin và trỏ tới skill, cấu hình MCP hoặc tích hợp ứng dụng. OpenCode không dùng mô hình manifest này.", correct: true },
+  { text: "plugin.json chỉ là tài liệu mô tả nội dung plugin", explain: "Nó không chỉ là tài liệu — đây là metadata có cấu trúc để tác nhân phân tích, tìm và nạp thành phần plugin." },
+  { text: "plugin.json liệt kê mọi API endpoint plugin có thể truy cập", explain: "Không. Nội dung đó thuộc định nghĩa MCP server hoặc cấu hình tích hợp ứng dụng, không phải manifest plugin." },
+  { text: "plugin.json được tạo tự động và không cần tự viết", explain: "Bạn viết manifest để định nghĩa danh tính plugin. Một số công cụ có thể dựng khung, nhưng tệp này vẫn cần thiết." }
+]}/>
+
+## Câu 3: Plugin ưu tiên manifest khác nhau thế nào giữa các nền tảng?
+
+<Question choices={[
+  { text: "Claude Code dùng `.claude-plugin/plugin.json`; Codex dùng `.codex-plugin/plugin.json`; cả hai đặt `skills/` ở thư mục gốc plugin", explain: "Chính xác! Hai nền tảng có mô hình gần giống nhau (manifest trong thư mục ẩn, skill ở gốc) nhưng tên thư mục riêng.", correct: true },
+  { text: "Mọi nền tảng dùng cùng định dạng manifest.json ở thư mục gốc", explain: "Sai. Claude Code dùng `.claude-plugin/plugin.json`, Codex dùng `.codex-plugin/plugin.json`; schema cũng khác nhau." },
+  { text: "Chỉ Codex hỗ trợ marketplace plugin", explain: "Sai. Claude Code và Codex đều hỗ trợ phân phối qua marketplace, với cơ chế riêng." },
+  { text: "Plugin Claude Code và Codex hoàn toàn dùng thay nhau được", explain: "Không trực tiếp. Cả hai đóng gói skill và MCP server được, nhưng schema manifest và cách cài khác nhau." }
+]}/>
+
+## Câu 4: Skill và MCP server nằm trong plugin như thế nào?
+
+<Question choices={[
+  { text: "Plugin Claude Code và Codex chỉ chứa được skill HOẶC MCP server, không thể có cả hai", explain: "Sai. Plugin ưu tiên manifest có thể kết hợp skill, MCP server và thành phần khác." },
+  { text: "Trong Claude Code và Codex, skill là quy trình dễ đọc cho người; MCP server cung cấp quyền truy cập công cụ theo chuẩn", explain: "Chính xác! Skill mô tả cách hoàn thành nhiệm vụ; MCP server cung cấp giao diện công cụ chuẩn để tác nhân gọi.", correct: true },
+  { text: "Skill và MCP server làm cùng một việc; chỉ cần một loại", explain: "Sai. Skill mô tả *cách* làm; MCP server cung cấp *khả năng* để làm — hai thứ bổ sung cho nhau." },
+  { text: "Chỉ plugin Claude Code có skill; plugin Codex chỉ dùng MCP server", explain: "Sai. Cả hai hỗ trợ skill; Codex còn hỗ trợ MCP server và tích hợp ứng dụng." }
+]}/>
+
+## Câu 5: Plugin Codex có thể tham chiếu thành phần nào?
+
+<Question choices={[
+  { text: "Thư mục manifest plugin luôn tên `.claude-plugin/` trên mọi nền tảng", explain: "Sai. Claude Code dùng `.claude-plugin/`, Codex dùng `.codex-plugin/`." },
+  { text: "Plugin Codex có thể tham chiếu MCP server và tích hợp ứng dụng qua đường dẫn trong plugin.json", explain: "Chính xác! plugin.json của Codex có các trường như `mcpServers: './.mcp.json'` và `apps: './.app.json'` để tham chiếu tệp cấu hình.", correct: true },
+  { text: "OpenCode dùng manifest plugin chính thức giống Claude Code và Codex", explain: "Sai. Plugin OpenCode là module JS/TS trong `.opencode/plugins/` hoặc npm được khai báo trong `opencode.json`, không phải thư mục manifest." },
+  { text: "Plugin nào cũng cần MCP server mới hữu ích", explain: "Sai. Plugin có thể chỉ chứa skill hoặc cấu hình; MCP server là tùy chọn." }
+]}/>
+
+## Tóm tắt
+
+Nếu đúng 4–5 câu, bạn đã nắm chắc cấu trúc plugin. Nếu sai nhiều câu, hãy đọc lại phần giới thiệu và cấu trúc plugin.
+
+## Ý chính
+
+- Plugin là bề mặt đóng gói, không đồng nghĩa với skill hay MCP server.
+- Claude Code và Codex ưu tiên manifest; OpenCode ưu tiên module code.
+- Trên nền tảng ưu tiên manifest, `plugin.json` cho tác nhân biết vị trí thành phần đóng gói.
+
+## Bước tiếp theo
+
+Bài tiếp theo sẽ dùng plugin trong quy trình thực tế và so sánh cách cài đặt, kích hoạt trên từng nền tảng.

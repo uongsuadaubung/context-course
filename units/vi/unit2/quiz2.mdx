@@ -1,0 +1,111 @@
+# Trắc nghiệm 2: Thực hành MCP
+
+Kiểm tra kiến thức về xây dựng, cấu hình và triển khai hệ thống MCP. Chọn đáp án phù hợp nhất.
+
+## Câu 1: Xây MCP server bằng FastMCP
+
+<Question
+  choices={[
+    { text: "Dùng decorator FastMCP (`@mcp.tool()`) để khai báo hàm thành MCP tool", explain: "Chính xác! FastMCP suy ra kiểu từ chữ ký hàm và tự tạo schema.", correct: true },
+    { text: "Tự viết thông điệp JSON-RPC thô cho từng tool", explain: "Có thể làm nhưng khá tốn công. FastMCP xử lý giao thức giúp bạn.", correct: false },
+    { text: "Gradio là cách duy nhất để xây MCP server", explain: "Gradio tiện dụng, nhưng FastMCP linh hoạt hơn với logic phức tạp.", correct: false },
+    { text: "MCP server bắt buộc viết bằng JavaScript", explain: "MCP không phụ thuộc ngôn ngữ. Python, JavaScript, Go và Rust đều dùng được.", correct: false }
+  ]}
+/>
+
+## Câu 2: Type hint và docstring
+
+<Question
+  choices={[
+    { text: "Type hint và docstring rất cần thiết cho schema MCP tool", explain: "Chính xác! Type hint tạo schema, docstring cung cấp mô tả. Luôn đưa cả hai vào.", correct: true },
+    { text: "Type hint không bắt buộc; MCP tự suy ra kiểu từ cách dùng", explain: "Type hint rất cần thiết. Thiếu chúng, MCP không thể tạo schema phù hợp.", correct: false },
+    { text: "Chỉ Gradio MCP mới cần type hint", explain: "Mọi MCP server đều hưởng lợi từ type hint. Client cần biết kiểu của tham số.", correct: false },
+    { text: "Docstring chỉ dành cho người đọc", explain: "MCP dùng docstring để tạo mô tả tool và tài liệu cho tham số.", correct: false }
+  ]}
+/>
+
+## Câu 3: Tool, Resource và Prompt
+
+<Question
+  choices={[
+    { text: "Tool: hành động | Resource: dữ liệu chỉ đọc | Prompt: chỉ dẫn", explain: "Chính xác! Mỗi loại phục vụ mục đích khác nhau trong quy trình tác nhân.", correct: true },
+    { text: "Tool và Resource có thể thay thế cho nhau", explain: "Không. Tác nhân gọi Tool; Resource là dữ liệu để tác nhân đọc.", correct: false },
+    { text: "Resource chỉ dành cho giao diện, không dành cho tác nhân", explain: "Resource được thiết kế cho tác nhân! Chúng cung cấp ngữ cảnh mà tác nhân truy cập được.", correct: false },
+    { text: "Prompt giống Tool", explain: "Không. Prompt là mẫu chỉ dẫn; Tool là hàm có thể gọi.", correct: false }
+  ]}
+/>
+
+## Câu 4: Tích hợp Gradio MCP
+
+<Question
+  choices={[
+    { text: "Dùng `demo.launch(mcp_server=True)` để tự bật MCP", explain: "Chính xác! Một tham số bật cả giao diện web và MCP endpoint.", correct: true },
+    { text: "Gradio và MCP tách biệt; cần cài cả hai thư viện", explain: "Gradio có hỗ trợ MCP qua `gradio[mcp]`. Không cần thư viện riêng.", correct: false },
+    { text: "Phải tự triển khai giao thức MCP trong Gradio", explain: "Gradio xử lý tự động. Bạn chỉ cần viết hàm có type hint.", correct: false },
+    { text: "Gradio MCP chỉ hoạt động với hàm đơn giản", explain: "Gradio MCP hỗ trợ hàm phức tạp, nhiều tham số và kiểu dữ liệu nâng cao.", correct: false }
+  ]}
+/>
+
+## Câu 5: Cấu hình tác nhân dùng MCP server
+
+<Question
+  choices={[
+    { text: "Cấu hình server bằng lệnh CLI (như `claude mcp add`) hoặc tệp cấu hình tùy tác nhân", explain: "Chính xác! Claude Code dùng lệnh CLI; tác nhân khác dùng tệp cấu hình. Có thể thêm server Streamable HTTP từ xa mà thường không cần khởi động lại.", correct: true },
+    { text: "Tác nhân tự tìm thấy mọi MCP server hiện có", explain: "Không. Bạn phải cấu hình tường minh server mà từng tác nhân được phép truy cập.", correct: false },
+    { text: "Cần công cụ giao diện đồ họa đặc biệt để cấu hình MCP server", explain: "Không. Chỉ cần chỉnh trực tiếp tệp cấu hình JSON.", correct: false },
+    { text: "Mỗi tác nhân cần tích hợp MCP SDK tùy chỉnh riêng", explain: "Sai! MCP là giao thức chuẩn. Tác nhân vốn đã được xây dựng với vai trò MCP client.", correct: false }
+  ]}
+/>
+
+## Câu 6: Triển khai lên Hugging Face Spaces
+
+<Question
+  choices={[
+    { text: "Tạo Space, tải lên app.py có `mcp_server=True` và thêm requirements.txt", explain: "Chính xác! Spaces tự build ứng dụng và công bố MCP endpoint.", correct: true },
+    { text: "Spaces chưa hỗ trợ MCP", explain: "Spaces hỗ trợ MCP đầy đủ qua Gradio và là đích triển khai được khuyến nghị.", correct: false },
+    { text: "Cần cấu hình cổng mạng và quản lý tiến trình server", explain: "Spaces xử lý các việc đó. Bạn chỉ cần đẩy code ứng dụng lên.", correct: false },
+    { text: "MCP server trên Spaces chỉ hoạt động khi đặt quyền riêng tư", explain: "Space có thể công khai hoặc riêng tư. MCP hoạt động với cả hai.", correct: false }
+  ]}
+/>
+
+## Câu 7: Cơ chế transport
+
+<Question
+  choices={[
+    { text: "Dùng stdio cho server cục bộ, Streamable HTTP cho triển khai từ xa", explain: "Chính xác! Stdio nhanh khi giao tiếp qua tiến trình con. Streamable HTTP là chuẩn hiện tại cho kết nối MCP từ xa.", correct: true },
+    { text: "Streamable HTTP luôn tốt hơn vì 'thuần mạng'", explain: "Streamable HTTP phát sinh chi phí mạng. Dùng stdio cục bộ để nhanh hơn.", correct: false },
+    { text: "Triển khai xong thì phải chuyển từ stdio sang Streamable HTTP", explain: "Bạn chọn transport lúc cấu hình. Không cần chuyển giữa chừng khi triển khai.", correct: false },
+    { text: "Transport là phần nội bộ MCP; tác nhân không thấy khác biệt", explain: "Đúng! Tác nhân dùng cùng giao diện tool bất kể transport nào.", correct: false }
+  ]}
+/>
+
+## Câu 8: Bảo mật MCP
+
+<Question
+  choices={[
+    { text: "Dùng biến môi trường cho bí mật; không bao giờ ghi cứng vào cấu hình", explain: "Rất tốt! Biến môi trường giúp bí mật không lọt vào hệ thống quản lý phiên bản.", correct: true },
+    { text: "Ghi cứng token API vào cấu hình nếu cấu hình 'riêng tư'", explain: "Ngay cả cấu hình riêng tư cũng có thể bị lộ. Luôn dùng biến môi trường.", correct: false },
+    { text: "Dùng đường dẫn tương đối trong cấu hình server", explain: "Dùng đường dẫn tuyệt đối! Đường dẫn tương đối dễ lỗi tùy thư mục làm việc.", correct: false },
+    { text: "Cấu hình MCP không cần cân nhắc bảo mật", explain: "Tệp cấu hình có thể chứa thông tin nhạy cảm. Hãy bảo vệ chúng cẩn thận.", correct: false }
+  ]}
+/>
+
+## Tổng kết
+
+Bạn trả lời đúng bao nhiêu câu?
+- **7–8 câu đúng**: Sẵn sàng xây và triển khai hệ thống MCP thực tế!
+- **5–6 câu đúng**: Nắm khá tốt. Ôn lại phần cấu hình và triển khai.
+- **3–4 câu đúng**: Ôn lại phần xây dựng và tích hợp.
+- **0–2 câu đúng**: Hãy xem lại học phần và các khái niệm cốt lõi.
+
+## Ý chính
+
+- **FastMCP** là cách đơn giản nhất để xây server bằng decorator.
+- **Type hint và docstring** rất cần thiết cho schema MCP tool.
+- **Gradio với `mcp_server=True`** tự tạo giao diện và MCP.
+- **Cấu hình server trong tệp cấu hình tác nhân** (hoặc dùng MCPClient trong code).
+- **Dùng stdio cục bộ, Streamable HTTP khi triển khai từ xa.**
+- **Luôn dùng biến môi trường** để lưu bí mật.
+- **Triển khai lên Hugging Face Spaces** để dễ chia sẻ.
+
+Bạn đã thành thạo Học phần 2! Giờ bạn có thể xây dựng, triển khai và cấu hình MCP server cho mọi tác nhân.

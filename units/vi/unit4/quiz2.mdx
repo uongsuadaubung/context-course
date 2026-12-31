@@ -1,0 +1,62 @@
+# Trắc nghiệm 2: Quy trình nhiều tác nhân
+
+Kiểm tra khả năng thiết kế và triển khai quy trình nhiều tác nhân.
+
+## Câu 1: Khi nào chi phí dùng tác nhân con là hợp lý?
+
+<Question choices={[
+  { text: "Luôn khởi chạy càng nhiều tác nhân con càng tốt để song song tối đa", explain: "Nhiều tác nhân con làm tăng token, độ trễ và chi phí điều phối. Hãy dùng có chọn lọc." },
+  { text: "Dùng khi nhiệm vụ độc lập, có thể song song và lợi ích xứng với độ phức tạp", explain: "Chính xác! Quy trình nhiều tác nhân tốn nhiều token hơn một tác nhân. Chỉ dùng khi lợi ích song song lớn hơn chi phí.", correct: true },
+  { text: "Chỉ dùng cho nghiên cứu, không dùng triển khai", explain: "Sai. Tác nhân con có thể sửa lỗi, viết code và tạo thay đổi. Codex còn có sẵn loại tác nhân worker." },
+  { text: "Tác nhân con luôn dùng chung cửa sổ ngữ cảnh với tác nhân cha", explain: "Tác nhân con chạy độc lập với cửa sổ ngữ cảnh riêng. Chúng gửi kết quả về cha thay vì chia sẻ ngữ cảnh trực tiếp." }
+]}/>
+
+## Câu 2: Tác nhân cha chia sẻ ngữ cảnh với tác nhân con thế nào?
+
+<Question choices={[
+  { text: "Tác nhân con truy cập trực tiếp bộ nhớ và biến của tác nhân cha", explain: "Sai. Tác nhân con bị cô lập; chúng nhận ngữ cảnh từ mô tả nhiệm vụ và gửi kết quả lại." },
+  { text: "Đưa ngữ cảnh ngắn vào mô tả nhiệm vụ; với dữ liệu lớn, ghi ra tệp rồi gửi đường dẫn", explain: "Chính xác! Tác nhân con không truy cập bộ nhớ cha. Dùng mô tả nhiệm vụ cho ngữ cảnh nhỏ, dùng tệp cho dữ liệu lớn.", correct: true },
+  { text: "Dùng biến toàn cục để mọi tác nhân con đọc được", explain: "Tác nhân con là tiến trình riêng; biến toàn cục không đi qua ranh giới tác nhân." },
+  { text: "Không có cách chia sẻ dữ liệu giữa cha và con", explain: "Sai. Cha truyền ngữ cảnh qua mô tả nhiệm vụ; con gửi kết quả lại. Có thể dùng hệ thống tệp." }
+]}/>
+
+## Câu 3: Nên thiết kế ra sao khi tác nhân con thất bại?
+
+<Question choices={[
+  { text: "Tác nhân con thất bại thì toàn bộ quy trình luôn thất bại", explain: "Không nhất thiết. Thiết kế tốt xử lý lỗi mềm dẻo: thử lại, bỏ qua hoặc dùng kết quả một phần." },
+  { text: "Thiết kế có timeout, xử lý kết quả một phần và chuẩn bị phương án dự phòng", explain: "Chính xác! Tác nhân con có thể timeout, trả lỗi hoặc kết quả bất ngờ; quy trình vững chắc cần xử lý các tình huống đó.", correct: true },
+  { text: "Cứ giả định mọi tác nhân con thành công, không cần xử lý lỗi", explain: "Rủi ro cao. Lỗi mạng, giới hạn token và sự cố bất ngờ thường gặp trong quy trình nhiều tác nhân." },
+  { text: "Nếu một tác nhân con lỗi, lập tức khởi chạy thêm 5 tác nhân làm lại", explain: "Lãng phí. Hãy chẩn đoán lỗi trước rồi mới thử lại có chọn lọc; thử dồn dập lãng phí token." }
+]}/>
+
+## Câu 4: Claude Code và Codex cung cấp tác nhân con thế nào?
+
+<Question choices={[
+  { text: "Claude Code dùng `/agent spawn`; Codex dùng `codex-agent spawn`; hai bên giống hệt nhau", explain: "Cả hai lệnh đều không tồn tại. Claude Code gọi bằng hội thoại; Codex dùng yêu cầu ngôn ngữ tự nhiên để khởi chạy tác nhân." },
+  { text: "Claude Code: gọi bằng hội thoại và agent tùy chỉnh trong `.claude/agents/`. Codex: yêu cầu ngôn ngữ tự nhiên và agent tùy chỉnh dạng TOML trong `.codex/agents/`.", explain: "Chính xác! Cả hai dùng ngôn ngữ tự nhiên để kích hoạt tạo tác nhân con, nhưng cấu hình tác nhân riêng khác nhau.", correct: true },
+  { text: "Claude Code không hỗ trợ tác nhân con, chỉ Codex hỗ trợ", explain: "Sai. Claude Code hỗ trợ tốt qua Agent tool, gọi bằng hội thoại và agent tùy chỉnh." },
+  { text: "Hai nền tảng dùng cùng API và định dạng cấu hình tác nhân con", explain: "Không. Claude Code dùng định nghĩa agent dạng Markdown; Codex dùng TOML. Cách gọi bằng hội thoại cũng có khả năng khác nhau." }
+]}/>
+
+## Câu 5: Codex có những loại agent tích hợp sẵn nào?
+
+<Question choices={[
+  { text: "Ba loại: default (đa dụng), worker (triển khai) và explorer (khám phá codebase, đọc nhiều)", explain: "Chính xác! Ba loại tích hợp sẵn đáp ứng các tình huống thường gặp mà không cần định nghĩa agent riêng.", correct: true },
+  { text: "Không có loại agent dựng sẵn; luôn phải tự định nghĩa", explain: "Sai. Codex có sẵn default, worker và explorer." },
+  { text: "Codex chỉ chạy một agent tại một thời điểm, không có song song", explain: "Sai. Codex hỗ trợ tối đa `max_threads` luồng agent đồng thời (mặc định 6)." },
+  { text: "Tác nhân con Codex cần binary codex-agent riêng", explain: "Sai. Codex tự quản lý tác nhân con; dùng `/agent` để chuyển luồng hoặc yêu cầu bằng ngôn ngữ tự nhiên." }
+]}/>
+
+## Tóm tắt
+
+Nếu đúng 4–5 câu, bạn đã sẵn sàng thiết kế quy trình nhiều tác nhân mà không lạm dụng tác nhân con. Nếu sai nhiều, ôn lại cách gọi theo nền tảng và cách xử lý lỗi.
+
+## Ý chính
+
+- Dùng tác nhân con khi cấu trúc nhiệm vụ cần cách ly hoặc chạy song song.
+- Chỉ truyền ngữ cảnh tác nhân con cần; dùng tệp khi dữ liệu quá lớn cho prompt.
+- Tính trước việc thử lại, kết quả một phần và cách gọi riêng của từng nền tảng.
+
+## Bước tiếp theo
+
+Bạn đã hoàn thành Học phần 4: Tác nhân con. Tiếp theo là Học phần 5, nơi bạn thêm hook vòng đời xác định vào chính các quy trình tác nhân đó.

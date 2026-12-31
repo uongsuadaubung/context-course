@@ -1,0 +1,264 @@
+# Khái niệm và kiến trúc MCP
+
+MCP có ba vai trò — **host**, **client** và **server** — trao đổi ba loại khả năng: **tool**, **resource** và **prompt**.
+
+<iframe
+    src="https://context-course-mcp-handshake.static.hf.space"
+    frameborder="0"
+    width="850"
+    height="450"
+></iframe>
+
+## Ba vai trò: Host, Client và Server
+
+Mọi tương tác MCP đều có ba vai trò riêng biệt:
+
+### Host
+
+**Host** là môi trường nơi tác nhân lập trình chạy. Ví dụ:
+- Claude Code (công cụ CLI)
+- Codex (tác nhân lập trình của OpenAI)
+- OpenCode (tác nhân mã nguồn mở)
+- Script Python tùy chỉnh dùng AI SDK
+
+Host quản lý kết nối MCP client và trình bày kết quả cho người dùng. Host không tự triển khai MCP mà giao việc xử lý giao thức cho client.
+
+### Client
+
+**Client** là bộ xử lý giao thức bên trong host, giao tiếp với MCP server. Client:
+- Tìm các server hiện có và khả năng của chúng.
+- Gửi yêu cầu đến server (gọi tool, đọc resource, lấy prompt).
+- Xử lý phản hồi và lỗi.
+- Duy trì vòng đời kết nối.
+- Quản lý xác thực nếu cần.
+
+Trong thực tế, client được tích hợp trong runtime của tác nhân (chẳng hạn hỗ trợ MCP sẵn có của Claude Code hoặc MCP client của Codex).
+
+### Server
+
+**Server** là chương trình bên ngoài cung cấp khả năng qua MCP. Server:
+- Định nghĩa các tool được cung cấp, kèm schema và mô tả.
+- Công bố resource sẵn có cùng URI và nội dung.
+- Triển khai prompt (mẫu chỉ dẫn).
+- Xử lý yêu cầu từ client.
+- Trả kết quả theo định dạng giao thức MCP.
+
+Server có thể là:
+- Script Python chạy trên máy tính của bạn.
+- Dịch vụ triển khai trên Hugging Face Spaces.
+- Ứng dụng đóng gói trong container.
+- Thành phần nhúng trong ứng dụng (như app Gradio với `mcp_server=True`).
+
+## Ba loại khả năng
+
+MCP server cung cấp ba loại khả năng cho client:
+
+### Tool
+
+Tool là hàm có thể gọi để tác nhân thực hiện hành động hoặc lấy dữ liệu. Mỗi tool có tên duy nhất (như `search_github`), mô tả chức năng, JSON Schema định nghĩa tham số đầu vào và phần triển khai hàm. Khi tác nhân suy luận rằng tool có ích cho nhiệm vụ hiện tại, nó gọi tool với tham số phù hợp; server thực thi và trả kết quả; tác nhân dùng kết quả đó trong suy luận. Tool do mô hình điều khiển — tác nhân quyết định có gọi và gọi lúc nào. Tool có thể thay đổi trạng thái (ghi tệp, gửi tin nhắn), xử lý lỗi và trả kết quả có cấu trúc hoặc dạng tự do.
+
+### Resource
+
+Resource là nguồn dữ liệu chỉ đọc mà tác nhân có thể truy cập. Mỗi resource có URI (như `file:///path/to/code.py`), tên dễ hiểu, mô tả và MIME type. Khi cần thông tin để suy luận, tác nhân yêu cầu resource qua URI; server lấy nội dung và tác nhân dùng nó làm ngữ cảnh. Khác tool, resource do ứng dụng điều khiển — host quyết định công bố nội dung nào. Resource luôn sẵn dùng mà không cần gọi tường minh, phù hợp với dữ liệu tĩnh hoặc ít thay đổi như tệp dự án, tài liệu và cấu hình.
+
+### Prompt
+
+Prompt là mẫu chỉ dẫn mà tác nhân có thể yêu cầu để định hướng hành vi trong bối cảnh hoặc lĩnh vực cụ thể. Mỗi prompt có tên (như `code_review`), mô tả trường hợp áp dụng, tham số tùy chọn để thay đổi nội dung và văn bản mẫu. Khi nhận ra tình huống phù hợp, tác nhân yêu cầu prompt (có thể kèm tham số), nhận văn bản đã tạo và dùng nó để định hướng suy luận. Prompt do người dùng điều khiển — được triển khai riêng và cập nhật độc lập. Đây là chỉ dẫn văn bản không thực thi, phù hợp để chuẩn hóa các việc lặp lại như review code hoặc kiểm tra bảo mật.
+
+> [!NOTE]
+> Trung bình, khoảng 90% việc sử dụng MCP là dành cho tool.
+
+## Giao thức giao tiếp: JSON-RPC qua transport
+
+MCP dùng **JSON-RPC 2.0** làm giao thức nhắn tin. Mọi yêu cầu và phản hồi đều là thông điệp JSON-RPC. Giao thức không phụ thuộc transport — cùng định dạng JSON-RPC hoạt động trên mọi transport.
+
+> [!NOTE]
+> Transport là kênh truyền thông điệp, chẳng hạn giữa các tiến trình trên cùng máy (stdio) hoặc qua kết nối mạng (ví dụ HTTP).
+
+Ví dụ client yêu cầu gọi tool:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "search_github",
+    "arguments": {
+      "query": "code agents"
+    }
+  }
+}
+```
+
+Server phản hồi:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "[GitHub search results...]"
+      }
+    ]
+  }
+}
+```
+
+MCP định nghĩa các method cụ thể như `tools/list`, `tools/call`, `resources/list`, `resources/read` và `prompts/get`.
+
+## Cơ chế transport
+
+Giao thức (JSON-RPC) tách biệt với transport (cách thông điệp di chuyển giữa client và server). MCP định nghĩa hai transport chuẩn.
+
+### Stdio
+
+Dành cho **kết nối cục bộ**, khi server chạy trên máy của bạn:
+- Server chạy như tiến trình con của host.
+- Giao tiếp qua stdin/stdout.
+- Không tốn chi phí mạng.
+- Phù hợp phát triển và công cụ cục bộ.
+- An toàn nhất vì không mở ra mạng.
+
+Cấu hình:
+
+<hfoptions id="tool">
+<hfoption id="Claude Code">
+```bash
+claude mcp add --transport stdio my-server -- python /path/to/server.py
+```
+</hfoption>
+<hfoption id="Codex">
+```bash
+codex mcp add my-server -- python /path/to/server.py
+```
+</hfoption>
+<hfoption id="OpenCode">
+```bash
+opencode mcp add my-server --command "python" --args "/path/to/server.py"
+```
+</hfoption>
+<hfoption id="Pi">
+Pi chưa có MCP client tích hợp sẵn. Hãy dùng `pi-mcp-adapter`, rồi trỏ tới tệp `.mcp.json` chuẩn:
+```bash
+pi install npm:pi-mcp-adapter
+```
+```json
+{
+  "mcpServers": {
+    "my-server": {
+      "command": "python",
+      "args": ["/path/to/server.py"]
+    }
+  }
+}
+```
+</hfoption>
+</hfoptions>
+
+### Streamable HTTP
+
+Dành cho **kết nối từ xa**, khi server chạy ở nơi khác:
+- Client gửi yêu cầu HTTP POST đến một endpoint.
+- Server trả kết quả JSON-RPC hoặc luồng SSE.
+- Hoạt động qua internet và firewall.
+- Phù hợp triển khai cloud và tài nguyên dùng chung.
+- Hỗ trợ header xác thực và quản lý phiên.
+
+Streamable HTTP là chuẩn hiện tại cho MCP server từ xa, được giới thiệu trong bản sửa đổi giao thức 2025-03-26 và tiếp tục được dùng trong các bản sau. Transport HTTP+SSE cũ từ 2024-11-05 đã bị khai tử nhưng vẫn được hỗ trợ để tương thích ngược.
+
+Cấu hình:
+
+<hfoptions id="tool">
+<hfoption id="Claude Code">
+```bash
+claude mcp add hf-mcp-server -t http "https://huggingface.co/mcp?login"
+```
+</hfoption>
+<hfoption id="Codex">
+```
+codex mcp add hf-mcp-server --url "https://huggingface.co/mcp?login"
+```
+</hfoption>
+<hfoption id="OpenCode">
+```json
+{
+  "mcp": {
+    "remote-server": {
+      "type": "remote",
+      "url": "https://your-server.example.com/mcp"
+    }
+  }
+}
+```
+</hfoption>
+<hfoption id="Pi">
+Sau khi cài `pi-mcp-adapter`, cấu hình server từ xa trong `.mcp.json`:
+```json
+{
+  "mcpServers": {
+    "hf-mcp-server": {
+      "url": "https://huggingface.co/mcp?login"
+    }
+  }
+}
+```
+Mở `/mcp` trong Pi để xem hoặc kết nối server khi cần.
+</hfoption>
+</hfoptions>
+
+| Khía cạnh | Stdio | Streamable HTTP |
+|--------|-------|-----------------|
+| **Vị trí** | Cục bộ | Từ xa |
+| **Mạng** | Không | Internet |
+| **Thiết lập** | Đơn giản | Đơn giản |
+| **Hiệu năng** | Rất nhanh | Có độ trễ mạng |
+| **Bảo mật** | Không lộ ra ngoài | Cần xác thực |
+| **Trường hợp dùng** | Phát triển, một người dùng | Production, nhóm, cloud |
+
+## Sơ đồ kiến trúc MCP
+
+Các thành phần kết nối với nhau như sau:
+
+```
+┌─────────────────────────────────────────┐
+│         Code Agent (Host)               │
+│    (Claude Code, Codex, OpenCode)       │
+└──────────┬──────────────────────────────┘
+           │ MCP Client / thông điệp JSON-RPC
+    ┌──────┴─────────┬──────────────┬──────────────┐
+    ▼                ▼              ▼              ▼
+ GitHub           Slack         Internal API      Project
+ MCP Server      MCP Server       Server         MCP Server
+```
+
+Client của tác nhân có thể giao tiếp đồng thời với nhiều server và kết hợp các khả năng của chúng.
+
+## So sánh Tool, Resource và Prompt
+
+| Khía cạnh | Tool | Resource | Prompt |
+|--------|-------|-----------|---------|
+| **Quyền điều khiển** | Mô hình | Ứng dụng | Người dùng |
+| **Có thể thay đổi** | Có thể đổi trạng thái | Chỉ đọc | Tĩnh |
+| **Cách gọi** | Tác nhân quyết định | Tác nhân yêu cầu qua URI | Host cung cấp |
+| **Trường hợp dùng** | Hành động, hàm | Dữ liệu, ngữ cảnh | Chỉ dẫn |
+| **Ví dụ** | Gọi API | Đọc tệp | Mẫu review code |
+
+## Vòng đời MCP
+
+Khi cấu hình và sử dụng MCP server:
+
+1. **Cấu hình** — Khai báo server trong cấu hình host/client.
+2. **Kết nối** — Client thiết lập kết nối tới từng server.
+3. **Khám phá** — Client yêu cầu danh sách tool, resource và prompt hiện có.
+4. **Hoạt động** — Tác nhân gọi tool, đọc resource và lấy prompt khi cần.
+5. **Đóng** — Client đóng kết nối (thường khi host tắt).
+
+Server có thể được khởi chạy khi cần (stdio), chạy liên tục (Streamable HTTP), thêm hoặc gỡ động, và cập nhật mà không cần khởi động lại host (với Streamable HTTP).
+
+## Ý chính
+
+Host chạy tác nhân, client yêu cầu khả năng, server cung cấp chúng. Tool, resource và prompt đáp ứng các nhu cầu khác nhau của tác nhân. JSON-RPC truyền thông điệp; stdio dùng cho kết nối cục bộ còn Streamable HTTP dùng cho kết nối từ xa. Kết hợp lại, chúng giải quyết bài toán tích hợp M×N bằng một giao thức chung.
+
+Bài tiếp theo, chúng ta sẽ xây MCP server đầu tiên.

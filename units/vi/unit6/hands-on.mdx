@@ -1,0 +1,79 @@
+# Thực hành: Mở rộng Nano Harness
+
+Bài này mở rộng harness bằng hai tool: `web_fetch` để lấy trang web và `hf_search` để tìm nội dung trên Hugging Face Hub. Sau đó bạn có thể thêm tool riêng.
+
+## Mở rộng 1: Thêm tool `web_fetch`
+
+Tool nhận URL, gửi HTTP GET có timeout, giới hạn số ký tự trả về và báo lỗi mạng rõ ràng. Nếu dùng `requests`, thêm dependency; nếu cho phép `curl`, phải thêm vào allowlist và vẫn giới hạn lệnh.
+
+```python
+def web_fetch(url: str, max_chars: int = 5000) -> str:
+    """Fetch a web page and return limited text."""
+    import requests
+    response = requests.get(url, timeout=10)
+    response.raise_for_status()
+    return response.text[:max_chars]
+```
+
+Đăng ký hàm vào tool namespace và cập nhật system prompt để mô hình biết khi nào dùng. Giới hạn domain nếu harness không nên truy cập mọi URL.
+
+## Mở rộng 2: Thêm tool `hf_search`
+
+Dùng Hugging Face Hub API để tìm model hoặc dataset. Truyền kiểu tìm kiếm và số kết quả, rồi trả về ID cùng metadata vừa đủ.
+
+```python
+def hf_search(query: str, kind: str = "model", limit: int = 5) -> str:
+    """Search Hugging Face Hub for models or datasets."""
+    from huggingface_hub import HfApi
+    api = HfApi()
+    if kind == "dataset":
+        items = api.list_datasets(search=query, limit=limit)
+    else:
+        items = api.list_models(search=query, limit=limit)
+    return "\n".join(item.id for item in items)
+```
+
+Giới hạn số kết quả và tránh trả metadata quá lớn. Cập nhật system prompt để mô hình biết tool cần dùng.
+
+## Ví dụ mở rộng đầy đủ
+
+Khi thêm tool vào harness:
+1. Viết hàm Python có input và output rõ ràng.
+2. Xác thực input và giới hạn kết quả.
+3. Thêm hàm vào namespace thực thi sandbox.
+4. Mô tả tool trong system prompt.
+5. Xử lý exception để trả observation hữu ích.
+
+## Chạy harness
+
+Thiết lập model và token:
+```bash
+export NANO_MODEL="zai-org/GLM-5.1"
+export HF_TOKEN="hf_..."
+python nano_harness.py
+```
+
+Trên Windows PowerShell:
+```powershell
+$env:NANO_MODEL = "zai-org/GLM-5.1"
+$env:HF_TOKEN = "hf_..."
+python nano_harness.py
+```
+
+## Bài tập: Tự mở rộng
+
+### 1. Tool `git_log`
+
+Thêm `git` vào `ALLOW_COMMANDS`, sau đó chạy git log với số commit giới hạn. Không cho phép truyền chuỗi shell tùy ý.
+
+### 2. Tool `json_parse`
+
+Nhận chuỗi JSON, parse bằng thư viện chuẩn và trả cấu trúc hoặc thông báo lỗi dễ hiểu.
+
+### 3. Tool `compute_stats`
+
+Tính thống kê cho danh sách số: số phần tử, min, max, trung bình. Xử lý danh sách rỗng.
+
+## Ý chính
+
+Tool mới mở rộng điều tác nhân có thể làm, vì thế cần cập nhật cả namespace sandbox lẫn system prompt. Luôn giới hạn input/output, xác thực tham số, đặt timeout và giữ quyền tối thiểu.

@@ -1,0 +1,61 @@
+# Học phần 5: Hook
+
+## Hook là gì?
+
+Hook là trình xử lý do người dùng định nghĩa, chạy tại các thời điểm xác định trong vòng đời tác nhân. Khi tác nhân sắp gọi công cụ, kết thúc một lượt hoặc mở phiên mới, runtime tạm dừng, gọi các hook đã đăng ký cho sự kiện đó rồi tiếp tục. Hook giúp bạn quan sát hoạt động của tác nhân, chặn hành động không an toàn, bổ sung ngữ cảnh hoặc gửi sự kiện tới hệ thống bên ngoài. Điểm quan trọng là bạn làm được việc này mà không cần yêu cầu mô hình tự thực hiện.
+
+```text
+Prompt của người dùng
+    │
+    ├─[UserPromptSubmit hook]─► ghi log / chèn ngữ cảnh
+    ▼
+Mô hình suy luận
+    │
+    ├─[PreToolUse hook]─► cho phép, từ chối, sửa tham số
+    ▼
+Công cụ chạy
+    │
+    ├─[PostToolUse hook]─► ghi log, phân tích, xử lý tiếp
+    ▼
+Mô hình tiếp tục
+    │
+    └─[Stop / SessionEnd hooks]─► lưu, thông báo, dọn dẹp
+```
+
+Skill, MCP, plugin và tác nhân con định hình *những gì tác nhân có thể làm*. Hook định hình *những gì xảy ra quanh từng bước tác nhân thực hiện*. Vì vậy hook phù hợp để quan sát, đặt rào chắn và kết nối tự động hóa.
+
+## Vì sao hook hữu ích
+
+Nếu yêu cầu mô hình “luôn chạy linter sau khi chỉnh sửa”, sớm muộn mô hình cũng quên hoặc thực hiện không nhất quán. Hook `PostToolUse` chạy linter sẽ hoạt động đồng đều mỗi lần. Hook biến quy ước thành code.
+
+> [!NOTE]
+> Linter là công cụ kiểm tra lỗi thường gặp, vấn đề phong cách và vi phạm quy tắc dự án trong code. Thường nó không chạy toàn bộ chương trình; nó quét code và báo những điểm có vẻ sai hoặc không nhất quán.
+
+Ba mô hình thường hưởng lợi nhiều nhất:
+
+**Khả năng quan sát.** Có thể ghi lại mọi lần gọi công cụ, prompt và sự kiện dừng vào log hoặc dashboard để biết tác nhân *thực sự* làm gì — không chỉ những gì nó nói đã làm.
+
+**Rào chắn.** Hook có thể kiểm tra lệnh `Bash` trước khi chạy và từ chối lệnh truy cập `~/.ssh/` hoặc `rm -rf /`. Rào chắn viết bằng code đáng tin cậy hơn chỉ dẫn trong prompt.
+
+**Tự động hóa.** Hook có thể tự chạy formatter, linter, trình kiểm tra kiểu hoặc bộ kiểm thử sau khi sửa tệp. Tác nhân không cần nhớ; runtime sẽ thực hiện.
+
+## Khác biệt giữa các nền tảng
+
+Cả bốn nền tảng trong khóa học đều hỗ trợ hook nhưng cấu trúc khác nhau:
+
+- **Claude Code** — Cấu hình JSON trong `.claude/settings.json` (hoặc bên trong plugin). Sự kiện dùng tên `PascalCase` như `PreToolUse` và `Stop`. Hook có thể là lệnh shell, endpoint HTTP, prompt hoặc tác nhân con.
+- **Codex** — Cấu hình JSON trong `.codex/hooks.json`, được bật qua feature flag trong `config.toml`. Có ít sự kiện hơn (cũng theo `PascalCase`) và trình xử lý lệnh shell nhận payload JSON qua stdin.
+- **OpenCode** — Module plugin TypeScript/JavaScript trong `.opencode/plugins/`. Hook là khóa object trên plugin được export, như `"tool.execute.before"`, hoặc callback `event` chung. Không có cấu hình sự kiện JSON; mọi thứ đều viết bằng code.
+- **Pi** — Extension TypeScript/JavaScript trong `.pi/extensions/` hoặc `~/.pi/agent/extensions/`. Sự kiện dùng tên `lower_snake_case` như `before_agent_start`, `tool_call` và `tool_result`; handler được đăng ký trong code bằng `pi.on(...)`.
+
+Mô hình tư duy nhất quán ở cả bốn nền tảng: sự kiện phát ra, handler chạy và có thể tác động đến bước tiếp theo của tác nhân. Chỉ cú pháp và tên sự kiện khác nhau.
+
+## Bạn sẽ xây dựng gì
+
+Học phần này hướng dẫn vòng đời hook, trình bày cấu trúc cấu hình chính xác cho từng nền tảng, rồi xây dựng **Agent Activity Dashboard** hoạt động được: ứng dụng Gradio nhận sự kiện hook qua HTTP và trực quan hóa lời gọi công cụ, prompt cùng phiên làm việc theo thời gian thực. Kết thúc học phần, bạn có dashboard dùng được với cả bốn tác nhân.
+
+## Bạn sẽ học gì
+
+Học phần này trình bày vòng đời hook chung của Claude Code, Codex, OpenCode và Pi; vị trí cấu hình hook trên từng nền tảng và cấu trúc JSON hoặc code; cách handler tác động đến tác nhân qua mã thoát, JSON output, lỗi được ném ra hoặc giá trị trả về; và cách xây dashboard Gradio biến sự kiện hook thành chế độ xem hoạt động trực tiếp của tác nhân.
+
+Bài tiếp theo sẽ điểm qua các sự kiện hook.

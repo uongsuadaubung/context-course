@@ -1,0 +1,136 @@
+# Sử dụng tác nhân con
+
+Bài này hướng dẫn gọi và quản lý tác nhân con trong Claude Code, Codex và Pi, kèm các ví dụ nghiên cứu, review code và xử lý theo lô.
+
+## Gọi tác nhân con
+
+### Gọi bằng hội thoại
+
+Mô tả mục tiêu, phần việc cần tách và đầu ra mong muốn. Ví dụ: “Hãy để các tác nhân con độc lập rà soát bảo mật, hiệu năng và cấu trúc; tổng hợp phát hiện, không sửa tệp.” Khi cần song song, nói rõ các phần việc độc lập và yêu cầu chờ tất cả kết quả.
+
+### Agent tùy chỉnh
+
+Tạo cấu hình riêng cho vai trò cần dùng lặp lại. Claude Code đọc định nghĩa Markdown trong `.claude/agents/`; Codex đọc cấu hình TOML trong `.codex/agents/`. Mô tả nhiệm vụ, công cụ được phép dùng, phạm vi và định dạng kết quả.
+
+### Chính sách `CLAUDE.md`
+
+Tệp chỉ dẫn dự án có thể quy định khi nào nên ủy quyền, cách đặt tên tác nhân, ranh giới sửa tệp, cách báo kết quả và yêu cầu kiểm tra. Chỉ truyền cho tác nhân con những quy tắc liên quan nhiệm vụ.
+
+#### Chính sách review code
+
+Tách người triển khai khỏi người review để có góc nhìn độc lập. Tác nhân review nên chỉ đọc, báo vị trí lỗi cùng mức độ nghiêm trọng và không tự sửa code.
+
+#### Chính sách nghiên cứu
+
+Chia tài liệu theo miền hoặc thư mục, yêu cầu mỗi tác nhân trả tóm tắt có dẫn đường dẫn và phát hiện chính. Tác nhân cha tổng hợp, xử lý mâu thuẫn và trình bày kết quả.
+
+### Skill trong tác nhân con
+
+Tác nhân con có thể dùng skill nếu nền tảng và cấu hình cho phép. Đảm bảo skill liên quan nằm trong đường dẫn được khám phá; nhắc tên skill trong nhiệm vụ nếu cần. Đừng giả định tác nhân con tự chia sẻ ngữ cảnh hay trạng thái skill với cha.
+
+### Hook và sự kiện vòng đời
+
+Hook có thể ghi lại lúc tác nhân con được khởi chạy, kết thúc hoặc trả lỗi. Dùng log để theo dõi thời gian, token và kết quả; tránh để hook làm lộ nội dung nhạy cảm trong prompt.
+
+## Chính sách dự án
+
+Ví dụ các quy định nên ghi trong tài liệu dự án:
+- Tác nhân con không sửa cùng một tệp đồng thời.
+- Mọi thay đổi cần review độc lập trước khi gộp.
+- Ghi rõ thử nghiệm đã chạy và còn thiếu gì.
+- Không chạy lệnh phá hủy hay truy cập bí mật ngoài phạm vi.
+
+## Thực thi nền (Ctrl+B)
+
+Trong Claude Code, có thể đưa tác vụ chạy nền bằng `Ctrl+B`. Tác nhân cha tiếp tục làm việc khác rồi lấy kết quả khi tác vụ xong. Dùng cách này cho tác vụ lâu, độc lập; không dùng khi bước kế tiếp cần đầu ra ngay.
+
+## Kết quả tác nhân con
+
+Kết quả cần nêu rõ việc đã làm, tệp liên quan, bằng chứng hoặc lệnh đã chạy, vấn đề còn tồn tại và câu hỏi cần tác nhân cha quyết định. Tác nhân cha chịu trách nhiệm kiểm tra và hợp nhất, không nên tin mù quáng vào kết quả.
+
+## Ví dụ: Pipeline nghiên cứu và review
+
+1. Tác nhân nghiên cứu đọc tài liệu và lập danh sách yêu cầu.
+2. Tác nhân triển khai chỉ nhận yêu cầu và tệp liên quan.
+3. Tác nhân review độc lập kiểm tra diff, tìm lỗi và lỗ hổng.
+4. Tác nhân cha xử lý góp ý, kiểm tra kết quả và báo cáo.
+
+## Thực hành tốt với Claude Code
+
+- Giao nhiệm vụ đủ nhỏ và có đầu ra cụ thể.
+- Dùng Agent tool hoặc yêu cầu bằng ngôn ngữ tự nhiên để ủy quyền.
+- Chọn agent con chỉ đọc cho nghiên cứu và review.
+- Dùng worktree khi các tác nhân cần sửa code song song.
+- Đợi kết quả cần thiết trước khi hợp nhất.
+
+## Khởi chạy tác nhân con trong Codex
+
+Yêu cầu Codex phân rã việc và khởi chạy tác nhân con. Các loại dựng sẵn gồm `default`, `worker` và `explorer`. Dùng agent explorer cho việc đọc nhiều, worker cho triển khai, default cho nhiệm vụ tổng quát.
+
+### Cấu hình toàn cục
+
+Thiết lập số luồng tối đa và cấu hình trong `~/.codex/config.toml`. Giới hạn hợp lý giúp kiểm soát token và tài nguyên.
+
+### Quản lý tác nhân con
+
+Dùng `/agent` để xem hoặc chuyển giữa các luồng. Đặt tên nhiệm vụ rõ ràng, theo dõi trạng thái và thu kết quả trước khi tổng hợp.
+
+### Loại agent tùy chỉnh
+
+Định nghĩa agent dạng TOML trong `.codex/agents/`, nêu tên, mô tả, chỉ dẫn, công cụ và quyền. Dùng vai trò chuyên biệt có phạm vi hẹp thay vì tạo nhiều agent gần giống nhau.
+
+### Kế thừa sandbox và phê duyệt
+
+Tác nhân con thường kế thừa giới hạn bảo mật từ phiên cha. Đừng giả định nó có quyền rộng hơn; kiểm tra sandbox, quyền truy cập mạng và quy tắc phê duyệt trước khi giao việc nhạy cảm.
+
+### Xử lý CSV theo lô
+
+Chia các hàng thành phần không chồng lấn, giao mỗi phần cho một tác nhân, lưu kết quả riêng và tổng hợp theo khóa ổn định. Kiểm tra thiếu hàng, trùng dữ liệu và lỗi trước khi xuất kết quả.
+
+### Ví dụ: Review PR bằng agent chuyên biệt
+
+Gọi tác nhân bảo mật, tác nhân kiểm thử và tác nhân chất lượng code để đọc cùng diff. Yêu cầu mỗi tác nhân chỉ báo phát hiện có căn cứ. Cha loại trùng, ưu tiên theo mức độ và đưa kết luận cuối.
+
+### Ví dụ: Đánh giá nhiều mô hình theo lô
+
+Chia danh sách mô hình thành nhóm độc lập. Mỗi tác nhân chạy cùng benchmark và schema báo cáo. Tác nhân cha kiểm tra dữ liệu, tổng hợp bảng điểm và ghi rõ giới hạn so sánh.
+
+## Thực hành tốt với Codex
+
+- Chia việc theo đầu ra độc lập.
+- Truyền đường dẫn và bối cảnh cần thiết, không gửi toàn bộ lịch sử.
+- Theo dõi giới hạn luồng và chi phí.
+- Yêu cầu tác nhân báo lỗi thay vì tự suy đoán dữ liệu còn thiếu.
+- Review mọi thay đổi trước khi chấp nhận.
+
+## Tác nhân con trong Pi
+
+Cài extension hỗ trợ tác nhân con nếu workflow Pi cần ủy quyền; package và extension có thể bổ sung công cụ hoặc lệnh phù hợp. Định nghĩa vai trò qua agent tùy chỉnh hoặc workflow prompt, rồi gọi theo cú pháp mà extension cung cấp.
+
+### Agent tùy chỉnh và workflow prompt
+
+Nêu rõ vai trò, mục tiêu, quyền công cụ và định dạng trả lời. Prompt quy trình nên nói khi nào chia việc, khi nào chờ, và cách xử lý kết quả một phần.
+
+### Thực hành tốt với Pi
+
+Giữ nhiệm vụ con độc lập, giới hạn quyền, kiểm tra đầu ra và tránh nhiều tác nhân cùng sửa tệp.
+
+## Cách ly bằng worktree (Claude Code)
+
+Worktree cho phép tác nhân làm việc trên các thư mục checkout riêng để giảm xung đột:
+
+```text
+workspace chính
+├── feature-a/  # Tác nhân con A làm việc
+└── feature-b/  # Tác nhân con B làm việc
+```
+
+Mỗi tác nhân chỉnh nhánh/tệp riêng; sau đó tác nhân cha review và hợp nhất.
+
+## Ví dụ thực tế: Pipeline review code
+
+Tác nhân nghiên cứu xác định tiêu chí, tác nhân triển khai tạo thay đổi, tác nhân review chỉ đọc tìm lỗi, rồi tác nhân cha xử lý phản hồi và tổng kết. Cách chia này giảm thiên kiến và giữ mỗi giai đoạn tập trung.
+
+## Ý chính
+
+Gọi tác nhân con bằng yêu cầu rõ ràng, tạo agent tùy chỉnh cho vai trò lặp lại, dùng sandbox và worktree để khoanh quyền cùng thay đổi. Kết quả cần có bằng chứng; tác nhân cha vẫn phải kiểm tra và chịu trách nhiệm tổng hợp.

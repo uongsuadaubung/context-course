@@ -1,0 +1,96 @@
+﻿- title: "0. Chào mừng đến với Khóa học Context"
+  sections:
+  - local: unit0/introduction
+    title: Chào mừng đến với Khóa học Context
+
+- title: "1. Skill: Kiến thức có thể tái sử dụng cho tác nhân lập trình"
+  sections:
+  - local: unit1/introduction
+    title: "Học phần 1: Agent Skill"
+  - local: unit1/what-are-skills
+    title: Agent Skill là gì?
+  - local: unit1/skill-format
+    title: Định dạng SKILL.md
+  - local: unit1/quiz1
+    title: "Trắc nghiệm 1: Tìm hiểu skill và đặc tả"
+  - local: unit1/using-skills
+    title: Sử dụng skill với tác nhân lập trình
+  - local: unit1/building-skills
+    title: Xây dựng skill đầu tiên
+  - local: unit1/quiz2
+    title: "Trắc nghiệm 2: Xây dựng và sử dụng skill"
+
+- title: "2. MCP: Model Context Protocol"
+  sections:
+  - local: unit2/introduction
+    title: Giới thiệu Model Context Protocol
+  - local: unit2/key-concepts
+    title: Khái niệm và kiến trúc MCP
+  - local: unit2/building-servers
+    title: Xây dựng MCP server bằng Python
+  - local: unit2/quiz1
+    title: "Trắc nghiệm 1: Kiến thức cơ bản về MCP"
+  - local: unit2/mcp-clients
+    title: Cấu hình tác nhân làm MCP client
+  - local: unit2/gradio-mcp
+    title: "Tích hợp Gradio MCP: giao diện web và MCP server"
+  - local: unit2/hands-on
+    title: "Thực hành: Xây dựng và triển khai MCP server"
+  - local: unit2/quiz2
+    title: "Trắc nghiệm 2: Thực hành MCP"
+
+- title: "3. Plugin: Đóng gói công cụ để phân phối"
+  sections:
+  - local: unit3/introduction
+    title: "Học phần 3: Plugin"
+  - local: unit3/anatomy
+    title: Cấu trúc bên trong plugin
+  - local: unit3/building-plugins
+    title: Tự xây dựng plugin
+  - local: unit3/quiz1
+    title: "Trắc nghiệm 1: Kiến thức cơ bản về plugin"
+  - local: unit3/using-plugins
+    title: Sử dụng plugin
+  - local: unit3/quiz2
+    title: "Trắc nghiệm 2: Xây dựng và phân phối plugin"
+
+- title: "4. Tác nhân con: Điều phối quy trình nhiều tác nhân"
+  sections:
+  - local: unit4/introduction
+    title: "Học phần 4: Tác nhân con"
+  - local: unit4/patterns
+    title: Các mô hình phối hợp tác nhân con
+  - local: unit4/using-subagents
+    title: Sử dụng tác nhân con
+  - local: unit4/quiz1
+    title: "Trắc nghiệm 1: Khái niệm về tác nhân con"
+  - local: unit4/hands-on
+    title: "Thực hành: Quy trình nhiều tác nhân"
+  - local: unit4/quiz2
+    title: "Trắc nghiệm 2: Quy trình nhiều tác nhân"
+
+- title: "5. Hook: Quan sát và kiểm soát vòng đời tác nhân"
+  sections:
+  - local: unit5/introduction
+    title: "Học phần 5: Hook"
+  - local: unit5/hook-events
+    title: Sự kiện hook và vòng đời tác nhân
+  - local: unit5/quiz1
+    title: "Trắc nghiệm 1: Kiến thức cơ bản về hook"
+  - local: unit5/hands-on
+    title: "Thực hành: Dashboard hoạt động tác nhân với Gradio"
+  - local: unit5/quiz2
+    title: "Trắc nghiệm 2: Thực hành hook"
+
+- title: "6. Bổ sung: Nano Harness — Tự xây dựng tác nhân"
+  sections:
+  - local: unit6/introduction
+    title: Giới thiệu Nano Harness
+  - local: unit6/agent-loop
+    title: Tìm hiểu sâu vòng lặp tác nhân
+  - local: unit6/tools-and-sandboxing
+    title: Công cụ và môi trường sandbox
+  - local: unit6/hands-on
+    title: "Thực hành: Mở rộng Nano Harness"
+  - local: unit6/quiz1
+    title: "Trắc nghiệm: Nano Harness và nội bộ tác nhân"

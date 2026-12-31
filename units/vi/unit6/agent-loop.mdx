@@ -1,0 +1,65 @@
+# Tìm hiểu sâu vòng lặp tác nhân
+
+Nano Harness làm rõ vòng lặp thường bị framework sản phẩm che đi: gửi lịch sử cho mô hình, nhận code, chạy code với các tool bị giới hạn, đưa quan sát trở lại lịch sử rồi lặp tiếp.
+
+## Đi qua code
+
+### Cấu hình
+
+Harness đọc tên model và token từ biến môi trường, đặt workspace, giới hạn số bước và giới hạn kích thước kết quả. Mặc định dùng endpoint tương thích OpenAI của Hugging Face router.
+
+### System prompt
+
+System prompt nói với mô hình rằng nó phải trả code Python, liệt kê tool có thể gọi, mô tả giới hạn sandbox và quy định cách kết thúc bằng `final_answer(...)`. Prompt cũng nhắc chỉ dùng tool được cung cấp để truy cập tệp hoặc chạy lệnh.
+
+### Định nghĩa tool
+
+Tool được đưa vào phạm vi thực thi dưới dạng hàm Python. Mô hình có thể gọi `list_dir`, `read_file`, `write_file`, `exec_cmd` và `final_answer`. Phần mô hình tạo chỉ được thấy các hàm được đưa vào môi trường.
+
+### Vòng lặp chính
+
+```text
+while chưa hoàn tất và chưa quá giới hạn:
+    gửi system prompt cùng message history tới LLM
+    lấy code Python từ phản hồi
+    thực thi code trong sandbox có tool cho phép
+    thu stdout, stderr, exception hoặc final_answer
+    thêm phản hồi assistant và observation vào history
+```
+
+Mô hình không chỉ trả câu trả lời một lần. Kết quả chạy code quyết định bước tiếp theo.
+
+## Phục hồi lỗi
+
+Nếu code lỗi, harness biến exception thành observation để mô hình có thể đọc và thử cách khác. Ví dụ, khi đường dẫn không tồn tại, mô hình thấy lỗi rồi có thể liệt kê thư mục hoặc chọn đường dẫn khác. Lỗi được giới hạn trong bước hiện tại thay vì làm sập toàn bộ tiến trình.
+
+## An toàn giới hạn số bước
+
+Vòng lặp có giới hạn bước (bản triển khai dùng tối đa 50). Điều này ngăn mô hình chạy mãi khi không tìm được câu trả lời. Khi chạm giới hạn, harness dừng và báo trạng thái.
+
+## Lịch sử tin nhắn
+
+Mỗi vòng lặp thêm phản hồi của assistant và observation của tool vào lịch sử. Lịch sử cung cấp cho mô hình trí nhớ về việc đã thử, kết quả nhận được và nhiệm vụ ban đầu.
+
+## Quản lý ngữ cảnh
+
+Observation quá lớn làm tăng token và có thể tràn cửa sổ ngữ cảnh. Vì vậy các tool giới hạn kích thước output và prompt khuyến khích đọc từng phần.
+
+```text
+Tốt: tác nhân đọc từng tệp một
+Không tốt: tác nhân cố đọc toàn bộ codebase cùng lúc
+```
+
+Hãy cắt kết quả dài, giới hạn số ký tự và chỉ lấy thông tin cần cho bước tiếp theo.
+
+## Lựa chọn thiết kế
+
+- **Mô hình xuất code:** một ngôn ngữ biểu đạt được nhiều chuỗi thao tác tool.
+- **Tool tối thiểu:** giới hạn bề mặt mà mô hình có thể dùng.
+- **Observation trở lại history:** tạo vòng phản hồi để mô hình điều chỉnh.
+- **Giới hạn bước và output:** ngăn vòng lặp vô hạn và ngữ cảnh phình lớn.
+- **Sandbox:** giữ code do mô hình tạo trong phạm vi kiểm soát.
+
+## Ý chính
+
+Vòng lặp tác nhân là model → code → thực thi → quan sát → lặp. Lịch sử là trí nhớ của vòng lặp; lỗi trở thành dữ liệu phản hồi; giới hạn bước, giới hạn output và sandbox giúp vòng lặp có thể kiểm soát.

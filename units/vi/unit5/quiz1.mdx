@@ -1,0 +1,62 @@
+# Trắc nghiệm 1: Kiến thức cơ bản về hook
+
+Kiểm tra hiểu biết về hook, sự kiện và khác biệt giữa Claude Code, Codex, OpenCode và Pi.
+
+## Câu 1: Hook là gì?
+
+<Question choices={[
+  { text: "Prompt nhắc tác nhân chạy một lệnh", explain: "Đó là skill, không phải hook. Hook là handler runtime được gọi bất kể mô hình có chọn làm việc đó hay không." },
+  { text: "Handler do người dùng định nghĩa, chạy tại thời điểm xác định trong vòng đời tác nhân, không phụ thuộc sự hợp tác của mô hình", explain: "Chính xác! Hook chạy ở sự kiện như PreToolUse và Stop, dù mô hình có 'muốn' hay không.", correct: true },
+  { text: "Cách đóng gói skill, MCP server và agent thành gói phân phối", explain: "Đó là plugin. Một số hệ plugin có thể đóng gói hook, nhưng hook không đồng nghĩa plugin." },
+  { text: "Tác nhân con chạy song song với tác nhân chính", explain: "Tác nhân con là phiên mô hình độc lập. Hook là callback runtime nhẹ hơn và mặc định không gọi mô hình." }
+]}/>
+
+## Câu 2: Hook khác nhau thế nào giữa các nền tảng?
+
+<Question choices={[
+  { text: "Claude Code dùng sự kiện JSON PascalCase; Codex có tập PascalCase nhỏ hơn sau feature flag; OpenCode dùng module plugin TS/JS; Pi dùng extension TS/JS với sự kiện lower_snake_case như tool_call", explain: "Chính xác! Cả bốn nền tảng có vòng đời tương tự nhưng bề mặt cấu hình khác.", correct: true },
+  { text: "Cả bốn dùng cùng định dạng settings.json", explain: "Sai. Chỉ Claude Code dùng settings.json; Codex dùng hooks.json, OpenCode dùng plugin code và Pi dùng extension." },
+  { text: "OpenCode cấu hình hook bằng JSON như Claude Code", explain: "Sai. OpenCode không có cấu hình sự kiện JSON; plugin TS/JS export handler qua khóa object." },
+  { text: "Chỉ Claude Code hỗ trợ HTTP hook", explain: "Không hẳn. Claude Code có handler loại HTTP; Codex có thể gọi curl trong command hook, OpenCode và Pi gọi fetch() từ extension." }
+]}/>
+
+## Câu 3: Sự kiện vòng đời nào quan trọng?
+
+<Question choices={[
+  { text: "PreToolUse chạy sau khi tool trả kết quả để ghi log", explain: "Sai. PreToolUse chạy *trước* tool; PostToolUse chạy sau." },
+  { text: "UserPromptSubmit chạy khi người dùng gửi prompt, trước khi mô hình thấy nó — thích hợp để thêm ngữ cảnh", explain: "Chính xác! Sự kiện này dùng để chèn hoặc sửa prompt. Claude Code và Codex hỗ trợ trực tiếp; Pi có sự kiện gần nhất là before_agent_start.", correct: true },
+  { text: "Stop chỉ chạy cuối phiên, không chạy cuối lượt", explain: "Sai. Stop chạy cuối mỗi lượt; SessionEnd của Claude Code là sự kiện cấp phiên." },
+  { text: "PostToolUse của Codex áp dụng cho mọi đường gọi tool như Claude Code", explain: "Sai. PreToolUse và PostToolUse của Codex bao phủ các tool được hỗ trợ, nhưng bề mặt hẹp hơn Claude Code." }
+]}/>
+
+## Câu 4: Hook chặn hoặc sửa hành động thế nào?
+
+<Question choices={[
+  { text: "Command hook Claude Code thoát mã 2 và ghi lý do ra stderr để chặn", explain: "Chính xác! Mã thoát 2 cùng stderr là tín hiệu chặn được tài liệu hóa; ở PreToolUse sẽ chặn lời gọi tool.", correct: true },
+  { text: "Hook Claude Code trả HTTP 500 để chặn", explain: "Sai. Phản hồi HTTP không thành công được coi là lỗi không chặn, không phải tín hiệu từ chối tường minh." },
+  { text: "Hook OpenCode ghi vào stdin để chặn tool", explain: "Sai. Hook OpenCode chặn bằng cách ném Error; đây là hàm TS/JS, không phải tiến trình dùng stdin." },
+  { text: "Hook chỉ quan sát, không thể chặn hoặc sửa lời gọi tool", explain: "Sai. Cả bốn nền tảng đều cho phép tác động: mã thoát/JSON, sửa output hoặc ném lỗi, hay giá trị trả về/sửa event." }
+]}/>
+
+## Câu 5: Khi nào dùng hook thay vì skill?
+
+<Question choices={[
+  { text: "Hook thay thế skill; có hook thì không cần skill", explain: "Sai. Skill dạy mô hình khi nào và cách làm; hook chạy quanh các bước bất kể mô hình chọn gì. Chúng bổ sung nhau." },
+  { text: "Dùng hook khi cần hành vi xác định, như luôn chạy linter sau Edit, không phụ thuộc mô hình nhớ", explain: "Chính xác! Hook biến quy ước thành code để runtime thực thi nhất quán.", correct: true },
+  { text: "Hook chủ yếu để đổi giao diện", explain: "Sai. Một vài event liên quan UI, nhưng hook chủ yếu dùng để quan sát, đặt rào chắn và tự động hóa." },
+  { text: "Hook chỉ hữu ích trong quy trình một tác nhân", explain: "Sai. Sự kiện tác nhân con và session cũng hữu ích trong quy trình nhiều tác nhân." }
+]}/>
+
+## Tổng kết
+
+Nếu đúng 4–5 câu, bạn đã hiểu đủ mô hình hook để xây rào chắn và quan sát thực tế. Nếu chưa, hãy ôn vòng đời sự kiện và so sánh nền tảng.
+
+## Ý chính
+
+- Hook là handler runtime xác định, không phải prompt hay plugin.
+- Claude Code, Codex, OpenCode và Pi có thời điểm vòng đời tương tự nhưng bề mặt cấu hình khác.
+- Dùng hook khi hành vi phải luôn xảy ra, không thể dựa vào việc mô hình nhớ.
+
+## Bước tiếp theo
+
+Bài tiếp theo kết nối hook với dashboard thực tế để xem hoạt động tác nhân trực tiếp.

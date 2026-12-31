@@ -1,0 +1,90 @@
+# Giới thiệu Nano Harness
+
+Các framework tác nhân phổ biến (Codex, Claude Code, OpenCode) ẩn đi vòng lặp giúp chúng hoạt động. Điều đó rất tốt khi dùng trong sản phẩm, nhưng không thuận tiện cho việc học.
+
+Nano Harness là tác nhân Python khoảng 220 dòng, được viết để đọc và tìm hiểu chứ không dành cho môi trường production. Trong một tệp, nó cho thấy system prompt, vòng lặp từng bước, thực thi công cụ, lịch sử tin nhắn, xử lý lỗi và sandbox.
+
+> [!WARNING]
+> `nano_harness` là công cụ học tập, không dành cho production. Đây chỉ là cách thú vị để hiểu hoạt động bên trong của tác nhân. Đừng dùng nó cho công việc thực tế!
+
+## Vì sao bắt đầu từ đầu?
+
+Tự xây từ đầu là cách hay để hiểu cơ chế bên trong của bất kỳ hệ thống nào.
+
+Đọc một harness tối giản giúp thấy rõ các lựa chọn thiết kế: khi nào thử lại, phân tích output ra sao, xử lý lỗi thế nào và ranh giới bảo mật nằm ở đâu. Học phần này chỉ dùng `zai-org/GLM-5.1` qua Hugging Face Inference Providers, nên các thành phần cần tìm hiểu chỉ là vòng lặp và công cụ.
+
+## Nano Harness là gì?
+
+Nano Harness là framework tác nhân Python khoảng 220 dòng, có thể:
+
+1. **Nhận nhiệm vụ** — “Kiểm tra workspace và tóm tắt nội dung”.
+2. **Gọi LLM** — Dùng API tương thích OpenAI (mặc định là HF router).
+3. **Tạo code Python** — Mô hình xuất code Python có thể thực thi để hỗ trợ hoàn thành nhiệm vụ.
+4. **Thực thi an toàn** — Trong môi trường sandbox với các công cụ được cho phép.
+5. **Quan sát kết quả** — stdout, stderr, exception hoặc câu trả lời cuối được ghi nhận.
+6. **Cập nhật ngữ cảnh** — Gửi kết quả quan sát lại cho mô hình.
+7. **Lặp lại** — Cho đến khi xong việc hoặc chạm giới hạn bước (bản triển khai giả định tối đa 50 bước).
+
+## Tính năng chính
+
+### Tác nhân ưu tiên code
+
+Thay vì trả về JSON hoặc văn bản, mô hình xuất code Python:
+
+```python
+# Mô hình trả lời:
+files = list_dir(".")
+models = read_file("models.txt")
+final_answer("Files:\n" + "\n".join(files) + "\n\nmodels.txt:\n" + models)
+```
+
+Tác nhân phân tích và thực thi đoạn code này.
+
+### Công cụ bị giới hạn
+
+Có bốn công cụ:
+
+| Công cụ | Chức năng | Bảo mật |
+|------|-------------|----------|
+| `list_dir(path)` | Liệt kê nội dung thư mục | Giới hạn đường dẫn |
+| `read_file(path, max_chars)` | Đọc tệp | Giới hạn đường dẫn và kích thước |
+| `write_file(path, content)` | Tạo hoặc sửa tệp | Giới hạn đường dẫn, mặc định tắt |
+| `exec_cmd(args)` | Chạy lệnh shell | Danh sách cho phép (chỉ: ls, cat, pwd, echo, head, tail, wc, rg) |
+
+### Thực thi trong sandbox
+
+- Mọi thao tác tệp bị giới hạn trong workspace.
+- Lệnh chỉ được chạy nếu nằm trong danh sách cho phép.
+- Giới hạn kích thước output để tránh tràn ngữ cảnh.
+- Dùng timeout để tránh treo.
+
+### Dùng mô hình qua Hugging Face Inference Providers
+
+Harness mặc định dùng Hugging Face router, cung cấp endpoint `/v1` tương thích OpenAI và được hỗ trợ bởi Inference Providers:
+
+```bash
+export NANO_MODEL="zai-org/GLM-5.1"
+export HF_TOKEN="hf_..."
+```
+
+## Vòng lặp tác nhân
+
+Nano Harness triển khai vòng lặp cốt lõi:
+
+```
+1. Gọi LLM với nhiệm vụ và lịch sử tin nhắn
+2. Phân tích output của mô hình thành code Python
+3. Thực thi Python (có sẵn các công cụ)
+4. Thu stdout, stderr và exception
+5. Thêm kết quả quan sát vào lịch sử tin nhắn
+6. Lặp lại (tối đa 50 bước)
+7. Kết thúc khi: gọi final_answer() hoặc đạt số bước tối đa
+```
+
+## Bạn sẽ học gì
+
+Học phần này phân tích từng phần code của vòng lặp tác nhân, giải thích thiết kế và sandbox của công cụ, mở rộng harness với `web_fetch` và tìm kiếm HF Hub, rồi chạy harness bằng `zai-org/GLM-5.1` qua Hugging Face Inference Providers.
+
+## Kiến thức cần có
+
+Python cơ bản, quen thuộc với HTTP API và sandbox, cùng HF token có quyền truy cập Inference Providers.

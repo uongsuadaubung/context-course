@@ -1,0 +1,38 @@
+# Giới thiệu Model Context Protocol
+
+Model Context Protocol (MCP) là tiêu chuẩn mở giúp ứng dụng AI tương tác với dữ liệu và công cụ bên ngoài. MCP nằm giữa tác nhân và các hệ thống khác: tệp, cơ sở dữ liệu, API và dịch vụ.
+
+Học phần 1 giới thiệu skill — ngữ cảnh tĩnh được soạn sẵn và đặt cùng dự án. Skill hữu ích để cung cấp kiến thức cố định, nhưng không thể lấy thông tin mới hoặc thực hiện hành động trực tiếp. MCP bù đắp điểm này bằng cách cung cấp **ngữ cảnh động**: tác nhân có thể gọi hàm, đọc tệp, truy vấn cơ sở dữ liệu và tương tác với API qua một giao thức chung.
+
+## Bài toán M×N
+
+Hãy tưởng tượng bạn muốn xây một tác nhân AI có thể:
+- Đọc tệp trên máy tính của bạn
+- Truy vấn cơ sở dữ liệu công ty
+- Gọi Slack API
+- Truy cập ticket Jira
+- Tìm kiếm kho kiến thức
+
+Không có giao thức chung, bạn phải viết mã tích hợp riêng cho mọi tổ hợp tác nhân và nguồn dữ liệu. Đây là bài toán M×N: N tác nhân × M nguồn dữ liệu = N×M tích hợp tùy chỉnh.
+
+MCP giải quyết vấn đề này. Bạn chỉ cần viết mỗi nguồn dữ liệu thành MCP server một lần; server đó hoạt động với mọi tác nhân tương thích MCP. Một adapter, tái sử dụng vô hạn.
+
+## MCP như adapter phổ dụng
+
+Với người học, MCP cung cấp một cách nhất quán để đưa công cụ, tài nguyên và prompt đến tác nhân. Ý tưởng chính rất đơn giản: xây tích hợp một lần rồi dùng lại với các tác nhân tương thích.
+
+Bài tiếp theo sẽ giải thích chính xác các thuật ngữ: host, client, server, loại khả năng và thông điệp JSON-RPC bên dưới. Trước mắt, hãy tập trung vào kết quả thay vì định dạng truyền tin.
+
+## Skill và MCP
+
+MCP ra đời trước skill; ở một số khía cạnh, skill đã đảm nhận một phần chức năng của MCP. Dù vậy, MCP vẫn là công cụ mạnh để mở rộng khả năng tác nhân, đặc biệt trong các tình huống cần xác thực.
+
+**Skill** phù hợp để dạy AI cách làm một việc (viết prompt, phân tích email, quy tắc phong cách code).
+
+**MCP** phù hợp để trao cho AI khả năng thực hiện hành động (đọc tệp, gọi API, truy vấn cơ sở dữ liệu).
+
+Bạn thường dùng cả hai: skill cung cấp kiến thức, MCP cung cấp công cụ và dữ liệu.
+
+## Bạn sẽ xây dựng gì
+
+Học phần này bao gồm kiến trúc MCP (host, client, server và ba loại khả năng), cách xây server bằng FastMCP và Gradio, cấu hình tác nhân làm MCP client, triển khai lên Hugging Face Spaces và dự án thực hành kết hợp các nội dung đó.

@@ -1,0 +1,298 @@
+# Xây dựng MCP server bằng Python
+
+Nắm được kiến trúc rồi, giờ ta xây server thực tế — trước tiên dùng SDK FastMCP cho server gọn nhẹ, sau đó dùng Gradio để tạo server đi kèm giao diện web.
+
+<iframe src="https://context-course-mcp-transports.static.hf.space" frameborder="0" width="850" height="450"></iframe>
+
+## Thiết lập FastMCP
+
+FastMCP là cách đơn giản nhất để xây MCP server. Cài đặt:
+
+```bash
+pip install "mcp[cli]"
+```
+
+Gói `mcp` gồm SDK FastMCP; phần mở rộng `[cli]` bổ sung lệnh `mcp` để kiểm thử ở phần sau.
+
+## Tạo server đầu tiên bằng FastMCP
+
+Ta sẽ tạo server máy tính đơn giản trong tệp `calculator_server.py`:
+
+```python
+from mcp.server.fastmcp import FastMCP
+
+mcp = FastMCP("calculator")
+
+@mcp.tool()
+def add(a: int, b: int) -> int:
+    """Add two numbers together."""
+    return a + b
+
+@mcp.tool()
+def multiply(a: int, b: int) -> int:
+    """Multiply two numbers together."""
+    return a * b
+
+if __name__ == "__main__":
+    mcp.run()
+```
+
+FastMCP tự động:
+- Suy ra kiểu tham số từ chữ ký hàm.
+- Tạo JSON Schema từ docstring.
+- Dùng docstring hàm làm mô tả tool.
+- Mặc định dùng transport stdio.
+- Xử lý giao thức JSON-RPC giúp bạn.
+
+Chạy server:
+```bash
+python calculator_server.py
+```
+
+Server lắng nghe yêu cầu JSON-RPC qua stdin/stdout.
+
+## Tool phức tạp hơn với tham số
+
+Ví dụ tool đọc và phân tích tệp:
+
+```python
+from mcp.server.fastmcp import FastMCP
+import os
+
+mcp = FastMCP("file-analyzer")
+
+@mcp.tool()
+def read_file(path: str) -> str:
+    """Read the contents of a file.
+    Args:
+        path: The absolute file path to read
+    Returns:
+        The file contents as a string
+    """
+    try:
+        with open(path, 'r') as f:
+            return f.read()
+    except FileNotFoundError:
+        return f"Error: File not found at {path}"
+    except Exception as e:
+        return f"Error reading file: {str(e)}"
+
+@mcp.tool()
+def count_lines(path: str) -> int:
+    """Count the number of lines in a file."""
+    try:
+        with open(path, 'r') as f:
+            return len(f.readlines())
+    except Exception:
+        return -1
+
+@mcp.tool()
+def list_directory(path: str) -> list[str]:
+    """List files in a directory."""
+    try:
+        return os.listdir(path)
+    except Exception:
+        return []
+
+if __name__ == "__main__":
+    mcp.run()
+```
+
+Điểm chính:
+- **Docstring trở thành mô tả** — dòng đầu mô tả tool, phần sau mô tả tham số.
+- **Type hint cho phép kiểm tra** — tham số được kiểm tra tự động theo kiểu.
+- **Xử lý lỗi** — trả thông báo hữu ích thay vì ném exception.
+- **Kiểu trả về** — FastMCP suy ra định dạng kết quả.
+
+## Thêm resource vào server
+
+Resource cung cấp dữ liệu chỉ đọc. Dùng decorator `@mcp.resource()`:
+
+```python
+from mcp.server.fastmcp import FastMCP
+
+mcp = FastMCP("documentation")
+
+@mcp.resource("doc://api/overview")
+def api_overview() -> str:
+    """API overview and getting started guide."""
+    return """# API Overview
+
+This API provides tools for user management, data querying, and report generation.
+
+## Getting Started
+1. Authenticate with your API token
+2. Call endpoints with appropriate parameters
+3. Handle responses and errors gracefully
+"""
+
+@mcp.resource("doc://api/endpoints")
+def api_endpoints() -> str:
+    """Complete list of API endpoints."""
+    return """# API Endpoints
+
+## Users
+- GET /users - List all users
+- POST /users - Create a user
+- GET /users/{id} - Get a specific user
+"""
+
+@mcp.tool()
+def get_api_status() -> dict:
+    """Check the current API status."""
+    return {"status": "operational", "uptime_percent": 99.99, "response_time_ms": 45}
+
+if __name__ == "__main__":
+    mcp.run()
+```
+
+Resource:
+- Được nhận diện qua URI (ví dụ `doc://api/overview`).
+- Trả nội dung tĩnh hoặc ít thay đổi.
+- Có thể là văn bản, JSON hoặc chuỗi nội dung bất kỳ.
+- Không cần tham số (khác tool).
+- Luôn sẵn dùng cho tác nhân.
+
+## Thêm prompt
+
+Prompt là mẫu chỉ dẫn định hướng hành vi của tác nhân:
+
+```python
+from mcp.server.fastmcp import FastMCP
+
+mcp = FastMCP("prompts-server")
+
+@mcp.prompt()
+def code_review_prompt(language: str = "python") -> str:
+    """Template for reviewing code in a specific language."""
+    return f"""You are an expert {language} code reviewer.
+Analyze the provided code for correctness, performance, style,
+security, and test coverage. Be constructive and suggest improvements."""
+
+@mcp.prompt()
+def security_audit_prompt() -> str:
+    """Template for security audits."""
+    return """Audit the provided code or system for authentication,
+authorization, validation, injection, dependency, and data exposure issues.
+Rate each finding: critical, high, medium, or low."""
+
+if __name__ == "__main__":
+    mcp.run()
+```
+
+## Xử lý lỗi trong FastMCP
+
+Hãy xử lý lỗi rõ ràng bằng cách trả thông báo có ích:
+
+```python
+from mcp.server.fastmcp import FastMCP
+import json
+
+mcp = FastMCP("safe-operations")
+
+@mcp.tool()
+def divide(numerator: float, denominator: float) -> str:
+    """Divide two numbers and return result or error."""
+    if denominator == 0:
+        return "Error: Cannot divide by zero"
+    return f"Result: {numerator / denominator}"
+
+@mcp.tool()
+def parse_json(data: str) -> str:
+    """Parse a JSON string."""
+    try:
+        return f"Valid JSON: {json.loads(data)}"
+    except json.JSONDecodeError as e:
+        return f"Invalid JSON: {str(e)}"
+
+if __name__ == "__main__":
+    mcp.run()
+```
+
+Thực hành tốt:
+- Trả thông báo lỗi thay vì ném exception.
+- Đưa ngữ cảnh hữu ích vào thông báo lỗi.
+- Kiểm tra tham số đầu vào trước khi sử dụng.
+- Ghi log lỗi để gỡ rối.
+
+## Kiểm thử server cục bộ
+
+### Chạy trực tiếp
+
+```bash
+python calculator_server.py
+```
+
+Server khởi chạy qua stdio. Có thể gửi JSON-RPC qua stdin, nhưng dùng inspector dưới đây thường dễ hơn.
+
+### MCP Inspector (khuyến nghị)
+
+Inspector chính thức là giao diện web kết nối được tới MCP server bất kỳ, cho phép gọi tool, đọc resource và lấy prompt.
+
+Dùng CLI `mcp` từ gói `mcp[cli]`:
+```bash
+mcp dev calculator_server.py
+```
+
+Hoặc chạy inspector bằng npx:
+```bash
+npx @modelcontextprotocol/inspector python calculator_server.py
+```
+
+Cả hai cách đều mở inspector trong trình duyệt và kết nối với server qua stdio.
+
+## Tích hợp Gradio MCP
+
+FastMCP phù hợp nhất khi bạn chỉ cần MCP server. Gradio hữu ích khi muốn cùng hàm dùng được bởi tác nhân lẫn con người qua trình duyệt.
+
+Cài Gradio có hỗ trợ MCP:
+```bash
+pip install "gradio[mcp]"
+```
+
+Tạo ứng dụng Gradio có MCP:
+```python
+import gradio as gr
+
+def letter_counter(word: str, letter: str) -> int:
+    """Count occurrences of a letter in text."""
+    return word.lower().count(letter.lower())
+
+def reverse_text(text: str) -> str:
+    """Reverse a string."""
+    return text[::-1]
+
+with gr.Blocks() as demo:
+    with gr.Tab("Letter Counter"):
+        word_input = gr.Textbox(label="Enter text")
+        letter_input = gr.Textbox(label="Enter letter")
+        count_output = gr.Number(label="Count")
+        gr.Button("Count").click(letter_counter, [word_input, letter_input], count_output)
+
+    with gr.Tab("Text Reversal"):
+        text_input = gr.Textbox(label="Enter text")
+        reversed_output = gr.Textbox(label="Reversed")
+        gr.Button("Reverse").click(reverse_text, [text_input], reversed_output)
+
+if __name__ == "__main__":
+    demo.launch(mcp_server=True)
+```
+
+Chạy `mcp_server=True` để tự động:
+- Chuyển các hàm thành MCP tool.
+- Tạo giao diện web tại `http://localhost:7860`.
+- Công bố MCP endpoint tại `http://localhost:7860/gradio_api/mcp/`.
+- Tự xử lý tuần tự hóa JSON-RPC.
+
+Giờ các hàm vừa là thành phần giao diện web vừa là MCP tool.
+
+> [!NOTE]
+> Đưa tool qua giao diện hữu ích vì người không dùng tác nhân vẫn tương tác được bằng trình duyệt và bạn có bộ thử nghiệm nhanh cho con người. Thiết lập chỉ dành cho tác nhân **không cần** giao diện.
+
+Để tìm hiểu `@gr.mcp.resource()`, `@gr.api()`, triển khai và xác thực, hãy đọc bài Gradio riêng tiếp theo. Bài này chỉ cần nắm ý chính: `mcp_server=True` biến cùng hàm thành cả handler trình duyệt và MCP tool.
+
+## Ý chính
+
+FastMCP chuyển docstring thành mô tả tool và type hint thành JSON schema. Tool là hàm có thể gọi, resource cung cấp dữ liệu chỉ đọc qua URI, prompt là mẫu chỉ dẫn. Hãy hoàn thiện server thuần trước: thêm xử lý lỗi, kiểm thử cục bộ, rồi quyết định có cần giao diện web không. Nếu cần, Gradio bổ sung giao diện với `mcp_server=True`; bài kế tiếp đi sâu vào các tính năng MCP của Gradio.
+
+Bài sau, ta sẽ cấu hình tác nhân kết nối tới các server này.

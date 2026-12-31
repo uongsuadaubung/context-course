@@ -1,0 +1,257 @@
+# Định dạng `SKILL.md`
+
+Agent Skills Specification mô tả skill là tệp `SKILL.md` gồm YAML frontmatter và hướng dẫn Markdown, có thể đi kèm các thư mục `scripts/`, `references/` và `assets/`. Bài này đi qua từng thành phần và cách viết chúng tốt.
+
+<iframe src="https://context-course-skill-anatomy.static.hf.space" frameborder="0" width="850" height="450"></iframe>
+
+## Cấu trúc thư mục
+
+Skill tuân theo cấu trúc nhất quán:
+
+```
+skill-name/
+├── SKILL.md              # Bắt buộc: metadata và hướng dẫn
+├── scripts/              # Tùy chọn: code thực thi
+│   ├── validate.py
+│   ├── deploy.sh
+│   └── README.md
+├── references/           # Tùy chọn: tài liệu tham khảo
+│   ├── api-reference.md
+│   └── examples.md
+└── assets/               # Tùy chọn: mẫu, dữ liệu
+    ├── template.yaml
+    └── config-example.json
+```
+
+**Quy tắc:**
+- Tên thư mục viết thường, dùng dấu gạch ngang (`skill-name`, không phải `SkillName`).
+- Không dùng hai dấu gạch ngang liên tiếp (`my--skill` không hợp lệ).
+- `SKILL.md` bắt buộc và phải ở thư mục gốc.
+- Các thư mục tùy chọn: `scripts/`, `references/`, `assets/`.
+- Đường dẫn tương đối được tính từ thư mục gốc skill.
+
+## Trường frontmatter
+
+Mỗi `SKILL.md` bắt đầu bằng YAML frontmatter mô tả skill:
+
+```yaml
+---
+name: "dataset-publishing"
+description: "Publish datasets to Hugging Face Hub. Use when uploading datasets, creating dataset cards, or managing dataset versions."
+license: "Apache-2.0"
+compatibility: "Tested with Python 3.8+ and huggingface_hub 0.16+"
+metadata:
+  author: "ml-team"
+  version: "1.0.0"
+allowed-tools: "Bash(hf:*) Python(huggingface_hub:*)"
+---
+```
+
+### Trường bắt buộc
+
+**`name`** (chuỗi)
+- Định danh dễ đọc của skill.
+- Chỉ chữ thường, chữ số và dấu gạch ngang; dài 1–64 ký tự; không có `--` liên tiếp.
+- Phải trùng chính xác với tên thư mục.
+- Ví dụ: `text-classification`, `model-evaluation`, `dataset-publishing`.
+
+**`description`** (chuỗi)
+- Mô tả ngắn gọn chức năng skill.
+- Tối đa 1024 ký tự.
+- Nên nói rõ nhiệm vụ skill làm và khi nào dùng.
+- Nên bắt đầu bằng động từ, ví dụ “Publish datasets...” hoặc “Train models...”.
+
+### Trường tùy chọn
+
+**`license`**: giấy phép phần mềm cho skill, ví dụ MIT, Apache-2.0, CC-BY-4.0, GPL-3.0; cho biết người khác có thể dùng và sửa ra sao.
+
+**`compatibility`**: yêu cầu môi trường và cấu hình đã kiểm tra; tối đa 500 ký tự. Ví dụ: “Tested with Python 3.8+ and huggingface_hub 0.16+”, “Requires PyTorch 2.0+, transformers 4.30+, and CUDA 11.8”, hoặc “Works with Claude Code, Codex, and open source agents”.
+
+**`metadata`**: object key-value tùy ý cho dữ liệu riêng, thường gồm `author`, `version`, `created`, `updated`, `maintainer`, `contact`.
+
+```yaml
+metadata:
+  author: "john-doe"
+  version: "1.2.0"
+  created: "2024-01-15"
+  updated: "2026-04-13"
+  maintainer: "john-doe"
+```
+
+**`allowed-tools`** (đang thử nghiệm): glob pattern nêu tool skill dùng; cách nhau bằng dấu cách, dạng `ToolName(pattern:*)`. Ví dụ `"Bash(git:*) Bash(jq:*) Read"`. Không phải tác nhân nào cũng hỗ trợ.
+
+## Nội dung thân bài
+
+Sau frontmatter, viết hướng dẫn chi tiết bằng Markdown:
+
+```markdown
+# Dataset Publishing Skill
+
+## Overview
+Mô tả ngắn skill dạy gì và trường hợp sử dụng.
+
+## Prerequisites Checklist
+- [ ] Đã cài Python 3.8+
+- [ ] Đã cài huggingface_hub
+- [ ] Có tài khoản Hugging Face hợp lệ
+- [ ] Đã đặt biến môi trường HF_TOKEN
+
+## Step-by-Step Guide
+### 1. Authentication
+...
+```
+
+### Hướng dẫn nội dung
+
+Giữ `SKILL.md` tập trung, nên tối đa khoảng 400–800 dòng. Chuyển tài liệu tham khảo dài sang `references/`, code ví dụ sang `scripts/`, và dùng liên kết nội bộ như `[validation script](scripts/validate.py)`.
+
+Viết rõ ràng bằng tiêu đề `##` và `###`, ví dụ code có thể sao chép, đánh số bước quy trình và checklist điều kiện tiên quyết. Dẫn liên kết tài liệu, API và code mẫu bên ngoài khi cần.
+
+## Tham chiếu tệp trong skill
+
+Dùng đường dẫn tương đối từ thư mục gốc skill:
+
+````markdown
+## Validation
+Run the validation script:
+```bash
+python scripts/validate_dataset.py data/my_dataset.csv
+```
+````
+
+## Cấu trúc script hỗ trợ
+
+Script trong `scripts/` có thể viết bằng ngôn ngữ bất kỳ. Ví dụ script kiểm tra CSV:
+
+```python
+import pandas as pd
+from pathlib import Path
+
+def validate_dataset(dataset_path):
+    """Validate dataset meets requirements."""
+    if not Path(dataset_path).exists():
+        raise FileNotFoundError(f"Dataset not found: {dataset_path}")
+    df = pd.read_csv(dataset_path)
+    required = {'text', 'label'}
+    missing = required - set(df.columns)
+    if missing:
+        raise ValueError(f"Missing columns: {missing}")
+    if df.isnull().any().any():
+        raise ValueError("Dataset contains null values")
+    return True
+```
+
+> [!TIP]
+> Script không cần quá nhiều tham số. Thường tác nhân có thể tạo lại script với tham số phù hợp; bắt đầu bằng các biến cốt lõi là đủ.
+
+## Thư mục `references/`
+
+Thư mục này chứa tài liệu được dẫn trong `SKILL.md`, chẳng hạn tài liệu API hoặc ví dụ dataset:
+
+```markdown
+# Example Datasets
+## Simple CSV Dataset
+- Name: mnist-subset
+- Format: CSV
+- Columns: image_data, label
+- Size: ~10MB
+```
+
+## Thư mục `assets/`
+
+Thư mục chứa mẫu và tệp cấu hình, ví dụ template thẻ dataset:
+
+````markdown
+---
+license: cc-by-4.0
+---
+# {DATASET_NAME}
+## Dataset Summary
+{Brief description}
+````
+
+## Ví dụ skill hoàn chỉnh
+
+Ví dụ dưới đây là skill tạo model card cho Hugging Face Hub. Tệp `SKILL.md` khai báo metadata, điều kiện tiên quyết, quy trình thu thập thông tin, tạo card, tùy chỉnh, script hỗ trợ, tài liệu tham khảo và cách gỡ lỗi. Các script trong `scripts/` dùng Jinja để dựng card; thư mục `references/` chứa thực hành tốt về mô tả, đo hiệu năng và lựa chọn giấy phép.
+
+```markdown
+---
+name: "model-card-generator"
+description: "Generate model cards for Hugging Face Hub. Use when documenting models, adding metadata, or creating README files."
+license: "MIT"
+compatibility: "Python 3.8+, requires jinja2"
+metadata:
+  author: "context-course"
+  version: "1.0.0"
+---
+
+# Model Card Generator Skill
+
+## Overview
+Create professional model cards and README files.
+
+## Prerequisites
+- Python 3.8+
+- jinja2
+- Model name, description, and metrics
+
+## Steps
+1. Gather model and training information.
+2. Generate the card using the helper script.
+3. Add usage examples, training details, and citations.
+```
+
+## Kiểm tra bằng `skills-ref`
+
+Agent Skills Specification có công cụ kiểm tra tên `skills-ref`, tại [agentskills.io](https://agentskills.io):
+
+```bash
+skills-ref validate skill-name/
+```
+
+Công cụ kiểm tra `SKILL.md`, tính hợp lệ của `name`, độ dài `description` và trường bắt buộc; đồng thời cảnh báo tham chiếu script dùng đường dẫn tuyệt đối.
+
+## Hướng dẫn kích thước tệp
+
+| Thành phần | Khuyến nghị | Lý do |
+|-----------|-----------------|-----------|
+| SKILL.md | 400–800 dòng | Dễ khám phá và nạp |
+| scripts/ | Mỗi script dưới 500 dòng | Dễ hiểu và sửa |
+| Tổng skill | Dưới 2 MB | Tải và lập chỉ mục nhanh |
+
+Chuyển tài liệu tham khảo lớn sang repo ngoài nếu cần. Giữ gói skill nhỏ để tải và lập chỉ mục nhanh; chỉ lấy tài liệu nặng khi cần.
+
+## Mẹo viết
+
+### Hướng dẫn
+
+> [!TIP]
+> Viết cho người chưa biết nhiệm vụ. Giả định tác nhân và người đọc cần hướng dẫn rõ từng bước.
+
+**Tốt:** “Trước tiên, xác thực bằng `hf auth login`. Lệnh lưu token cục bộ cho các lần gọi sau.”  
+**Chưa tốt:** “Authenticate with HF.”
+
+### Ví dụ code
+
+> [!TIP]
+> Luôn đưa code có thể sao chép và tự kiểm tra trước khi thêm.
+
+**Tốt:**
+```bash
+pip install huggingface_hub
+hf auth login
+```
+
+**Chưa tốt:** “Cài huggingface_hub rồi đăng nhập.”
+
+### Metadata frontmatter
+
+> [!WARNING]
+> Mô tả cần thực tế và cụ thể. Mô tả mơ hồ không giúp tác nhân hoặc người dùng tìm thấy skill.
+
+**Tốt:** “Publish datasets to Hugging Face Hub. Use when uploading datasets, creating dataset cards, or managing dataset versions.”  
+**Chưa tốt:** “A dataset skill”.
+
+## Bước tiếp theo
+
+Bài sau tìm hiểu cách từng tác nhân nạp skill, rồi ta sẽ tự xây một skill.

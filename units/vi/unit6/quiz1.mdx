@@ -1,0 +1,48 @@
+# Trắc nghiệm: Nano Harness và nội bộ tác nhân
+
+Kiểm tra hiểu biết về vòng lặp tác nhân, tool và sandbox.
+
+## Câu 1: Vòng lặp tác nhân cốt lõi là gì?
+
+<Question choices={[
+  { text: "Gọi mô hình rồi trả kết quả ngay", explain: "Đó không phải vòng lặp tác nhân. Vòng lặp cần quan sát và lặp lại." },
+  { text: "Gọi mô hình → phân tích code Python → chạy với tool → quan sát → lặp tới khi gọi final_answer()", explain: "Chính xác! Đây là vòng lặp cốt lõi: mô hình → code → chạy → quan sát → lặp.", correct: true },
+  { text: "Mô hình trả JSON → phân tích → lưu database → kết thúc", explain: "Đó là một lần gọi API đơn, không phải vòng lặp tác nhân." },
+  { text: "Gọi mô hình đến khi nó trả từ 'done'", explain: "Tác nhân cần thực thi code, không chỉ gọi mô hình lặp đi lặp lại." }
+]}/>
+
+## Câu 2: Nano Harness mong mô hình xuất gì?
+
+<Question choices={[
+  { text: "Văn bản tiếng Anh như 'The answer is 42'", explain: "Nano Harness ưu tiên code. Mô hình xuất code Python, không phải văn xuôi." },
+  { text: "Code Python gọi tool; tác nhân chạy code trong sandbox", explain: "Chính xác! Mô hình → code Python → thực thi → quan sát.", correct: true },
+  { text: "JSON để tác nhân phân tích", explain: "Một số mô hình làm vậy, nhưng nano_harness mong đợi code Python." },
+  { text: "Tên lệnh như list_dir để tác nhân dịch", explain: "Mô hình trực tiếp xuất lời gọi hàm Python." }
+]}/>
+
+## Câu 3: Lịch sử tin nhắn thay đổi thế nào qua vòng lặp?
+
+<Question choices={[
+  { text: "Lịch sử dài thêm mỗi vòng (output mô hình và observation)", explain: "Chính xác! Mỗi bước thêm phản hồi assistant cùng observation của user/tool. Lịch sử cung cấp trí nhớ.", correct: true },
+  { text: "Lịch sử bị xóa mỗi bước để tiết kiệm token", explain: "Sai. Giữ lịch sử để mô hình học từ các bước trước." },
+  { text: "Lịch sử được lưu vào database để phân tích về sau", explain: "Lịch sử được giữ trong bộ nhớ trong lúc vòng lặp chạy." },
+  { text: "Lịch sử không quan trọng; chỉ output mới nhất có ích", explain: "Sai. Lịch sử cung cấp ngữ cảnh quan trọng để mô hình quyết định tốt." }
+]}/>
+
+## Câu 4: `safe_path()` bảo vệ điều gì?
+
+<Question choices={[
+  { text: "Cho phép đọc mọi tệp trên hệ thống", explain: "Sai. `safe_path()` giới hạn đường dẫn trong thư mục workspace." },
+  { text: "Ngăn directory traversal bằng cách xác nhận đường dẫn nằm trong WORKSPACE", explain: "Chính xác! Hàm resolve đường dẫn và đảm bảo nó thuộc workspace.", correct: true },
+  { text: "Không bắt buộc; bảo mật không cần thiết", explain: "An toàn rất quan trọng. Thiếu `safe_path()`, tác nhân có thể đọc `/etc/passwd`." },
+  { text: "Mã hóa đường dẫn khi truyền", explain: "Không. Hàm chỉ ngăn tấn công thoát khỏi phạm vi đường dẫn." }
+]}/>
+
+## Câu 5: `exec_cmd()` hoạt động ra sao?
+
+<Question choices={[
+  { text: "Cho phép chạy mọi lệnh shell", explain: "Sai. Chỉ lệnh trong allowlist (ls, cat, pwd, v.v.) được phép." },
+  { text: "Duy trì allowlist lệnh an toàn; lệnh khác bị chặn", explain: "Chính xác! Chỉ lệnh an toàn như `ls` được chạy; `rm` và `curl` bị chặn.", correct: true },
+  { text: "Có timeout để tránh lệnh treo", explain: "Đúng, nhưng allowlist mới là kiểm soát bảo mật chính." },
+  { text: "Chạy lệnh với quyền quản trị", explain: "Không. Lệnh chạy với quyền người dùng thông thường và có giới hạn." }
+]}/>

@@ -1,0 +1,71 @@
+# Sự kiện hook và vòng đời tác nhân
+
+Hook chạy tại các điểm xác định trong vòng đời tác nhân. Tên sự kiện và payload khác theo nền tảng, nhưng mô hình chung là: runtime phát sự kiện, gọi handler, rồi tiếp tục hoặc áp dụng quyết định của handler.
+
+## Vòng đời dùng chung
+
+Một lượt tác nhân thường trải qua các thời điểm:
+
+```text
+Mở phiên → Gửi prompt → Mô hình suy luận → Trước khi gọi tool
+→ Tool chạy → Sau khi tool chạy → Mô hình tiếp tục → Kết thúc lượt / phiên
+```
+
+Hook thường dùng:
+- **UserPromptSubmit**: lúc người dùng gửi prompt, trước khi mô hình nhận; phù hợp ghi log hoặc bổ sung ngữ cảnh.
+- **PreToolUse**: ngay trước khi gọi tool; có thể kiểm tra, chặn hoặc sửa tham số.
+- **PostToolUse**: sau khi tool trả về; phù hợp ghi log, phân tích hoặc xử lý tiếp.
+- **Stop**: cuối lượt mô hình.
+- **SessionStart / SessionEnd**: mở và đóng phiên.
+- **SubagentStart / SubagentStop**: vòng đời tác nhân con ở nền tảng hỗ trợ.
+
+## Sự kiện theo nền tảng
+
+### Claude Code
+
+Hook cấu hình trong `.claude/settings.json` hoặc plugin. Tên sự kiện `PascalCase`, gồm `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`, `SessionEnd`, `SubagentStart` và `SubagentStop`. Handler có thể là command, HTTP, prompt hoặc agent.
+
+### Codex
+
+Hook cấu hình trong `.codex/hooks.json` và được bật qua feature flag trong `config.toml`. Tên sự kiện `PascalCase`; tập sự kiện nhỏ hơn, có `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` và `SessionEnd`. Command hook nhận payload JSON qua stdin.
+
+### OpenCode
+
+Hook viết trong module plugin TypeScript/JavaScript ở `.opencode/plugins/`. Tên hook là khóa như `tool.execute.before` và `tool.execute.after`; callback `event` tổng quát nhận sự kiện runtime. Không có tệp cấu hình sự kiện JSON riêng.
+
+### Pi
+
+Hook viết trong extension TypeScript/JavaScript tại `.pi/extensions/` hoặc `~/.pi/agent/extensions/`. Tên sự kiện theo `lower_snake_case`, như `before_agent_start`, `tool_call` và `tool_result`; đăng ký handler bằng `pi.on(...)`.
+
+## Đầu vào sự kiện: Hook nhận gì?
+
+Payload thường chứa tên sự kiện, session ID, thời gian và dữ liệu liên quan. Hook trước tool có thể nhận tên tool cùng tham số; hook sau tool có thể nhận kết quả. Claude Code và Codex thường gửi JSON; OpenCode/Pi truyền object qua API trong tiến trình. Đừng mặc định payload giống nhau giữa nền tảng.
+
+Khi gửi sự kiện tới dashboard, chuẩn hóa thành bản ghi chung, ví dụ `{platform, event, tool, args, result, timestamp}`. Chỉ giữ các trường cần thiết và loại bỏ token, mật khẩu hoặc dữ liệu nhạy cảm trước khi ghi log.
+
+## Hook tác động đến tác nhân thế nào
+
+- **Claude Code command hook**: mã thoát `2` cùng lý do trên stderr chặn ở các sự kiện hỗ trợ. JSON output của `PreToolUse` có thể cho phép, từ chối hoặc cập nhật input.
+- **Claude Code HTTP hook**: phản hồi 2xx không đồng nghĩa tự động từ chối; dùng payload quyết định quyền theo giao thức. Lỗi HTTP không phải tín hiệu chặn tường minh.
+- **Codex command hook**: dùng mã thoát và output JSON theo loại sự kiện; payload đến qua stdin.
+- **OpenCode**: handler có thể sửa object output hoặc ném `Error` để chặn hành động.
+- **Pi**: handler trả giá trị hoặc sửa event để tiếp tục, thay đổi hay chặn theo API extension.
+
+Hãy phân biệt hook quan sát với hook có quyền chặn. Đặt thông báo đủ rõ để tác nhân biết lý do bị từ chối.
+
+## Chọn sự kiện phù hợp
+
+| Nhu cầu | Sự kiện phù hợp |
+|--------|------------------|
+| Ghi lại prompt người dùng | `UserPromptSubmit` / `before_agent_start` |
+| Chặn lệnh nguy hiểm trước khi chạy | `PreToolUse` / `tool.execute.before` / `tool_call` |
+| Ghi kết quả sau khi tool chạy | `PostToolUse` / `tool.execute.after` / `tool_result` |
+| Chạy formatter sau khi sửa tệp | Hook sau tool tương ứng |
+| Dọn dẹp hoặc lưu trạng thái cuối phiên | `SessionEnd` |
+| Theo dõi tác nhân con | `SubagentStart` / `SubagentStop` hoặc event tương đương |
+
+Ưu tiên hook hẹp, chạy nhanh và có lỗi dễ hiểu. Command hook chạy đồng bộ có thể làm tác nhân chờ; đặt timeout cho yêu cầu mạng và không để dashboard chậm chặn công việc.
+
+## Ý chính
+
+Các nền tảng có cùng thời điểm vòng đời nhưng khác cú pháp, payload và cách handler trả quyết định. Claude Code dùng JSON cấu hình và nhiều loại handler; Codex dùng command hook; OpenCode dùng plugin code; Pi dùng extension. Chuẩn hóa payload và chỉ ghi dữ liệu đã lọc.

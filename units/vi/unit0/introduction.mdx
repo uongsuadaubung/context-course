@@ -1,0 +1,164 @@
+![banner](https://huggingface.co/context-course/images/resolve/main/banner.png)
+
+# Chào mừng đến với Khóa học Context
+
+Khóa học này giới thiệu **kỹ thuật ngữ cảnh (context engineering)** cho các tác nhân AI hỗ trợ lập trình: tổ chức kiến thức để tác nhân tìm đúng thông tin cần thiết vào đúng lúc, từ đó tạo ra kết quả tốt hơn.
+
+## Kỹ năng cốt lõi dành cho tác nhân lập trình
+
+Claude Code, Codex và OpenCode đều có chung một giới hạn: chất lượng của tác nhân phụ thuộc vào ngữ cảnh mà nó nhận được. Ngữ cảnh tốt giúp tránh những bước đi sai, tạo bản thay đổi gọn gàng hơn và giảm công sức phải làm lại.
+
+Trong sáu học phần, bạn sẽ tạo các skill có thể dùng lại, kết nối công cụ qua Model Context Protocol (MCP), đóng gói chúng thành plugin, phối hợp các tác nhân con cho những công việc lớn hơn, và tìm hiểu vòng lặp hoạt động bên trong của một tác nhân tối giản.
+
+## Bạn sẽ học gì
+
+Khóa học gồm 6 học phần chính:
+
+| Học phần | Chủ đề | Nội dung học |
+|------|-------|-------------------|
+| **0** | Làm quen | Tổng quan khóa học, thiết lập công cụ và kiến thức cần có |
+| **1** | Agent Skills | Skill là gì, cách tạo và chia sẻ skill, cách tác nhân nạp skill |
+| **2** | Model Context Protocol | Tìm hiểu MCP và kết nối công cụ, API với tác nhân |
+| **3** | Plugin | Xây dựng plugin và thiết kế quy trình làm việc cho tác nhân |
+| **4** | Tác nhân con | Khởi chạy tác nhân chuyên biệt và các mô hình phối hợp nhiều tác nhân |
+| **5** | Hook | Quan sát, chặn và tự động hóa vòng đời của tác nhân |
+| **6** | Bổ sung: Nano Harness | Tự xây dựng vòng lặp tác nhân tối giản |
+
+## Kiến thức cần có
+
+Trước khi bắt đầu, bạn nên nắm Python cơ bản (biến, hàm, vòng lặp và đọc ghi tệp), biết duyệt thư mục và chạy script từ dòng lệnh, đồng thời có tài khoản Hugging Face ([huggingface.co](https://huggingface.co)). Bạn cũng cần cài đặt và cấu hình ít nhất một tác nhân lập trình — xem phần thiết lập bên dưới.
+
+## Thiết lập công cụ
+
+Khóa học hỗ trợ nhiều tác nhân lập trình. Hãy chọn ít nhất một công cụ để thực hành:
+
+> [!NOTE]
+> Phiên bản này dùng Claude Code, Codex và OpenCode làm tác nhân tham chiếu xuyên suốt. Nếu bạn dùng Cursor hoặc GitHub Copilot, các ý tưởng vẫn áp dụng được, nhưng trải nghiệm MCP và tiện ích mở rộng khác nên khóa học không hướng dẫn từng bước cho hai công cụ đó.
+
+<hfoptions id="tool">
+
+<hfoption id="Claude Code">
+
+Claude Code là tác nhân lập trình chính thức của Anthropic, có thể dùng trên web, ứng dụng máy tính hoặc CLI.
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+**Bắt đầu**: Truy cập [claude.ai/code](https://claude.ai/code) để dùng Claude Code trên web, hoặc cài CLI ở trên rồi chạy `claude` trong thư mục dự án bất kỳ. Lần đầu sử dụng, bạn sẽ được yêu cầu đăng nhập.
+
+</hfoption>
+
+<hfoption id="Codex">
+
+Codex là tác nhân lập trình của OpenAI, có khả năng làm việc với nhiều tác nhân.
+
+```bash
+npm install -g @openai/codex
+```
+
+**Bắt đầu**: Chạy `codex` và chọn **Sign in with ChatGPT** để đăng nhập bằng gói ChatGPT trả phí (Plus, Pro, Business, Edu hoặc Enterprise), hoặc dùng khóa API OpenAI.
+
+</hfoption>
+
+<hfoption id="OpenCode">
+
+OpenCode là tác nhân lập trình mã nguồn mở tại [opencode.ai](https://opencode.ai):
+
+```bash
+curl -fsSL https://opencode.ai/install | bash
+```
+
+Hoặc cài bằng npm:
+
+```bash
+npm install -g opencode-ai
+```
+
+**Bắt đầu**: Chạy `opencode` trong thư mục dự án bất kỳ. OpenCode hỗ trợ nhiều nhà cung cấp mô hình ngôn ngữ lớn — cấu hình nhà cung cấp bạn muốn dùng ở lần khởi chạy đầu tiên.
+
+</hfoption>
+
+<hfoption id="Pi">
+
+Pi là bộ công cụ lập trình trên terminal tối giản, có thể mở rộng bằng skill, mẫu prompt và tiện ích TypeScript.
+
+```bash
+npm install -g @mariozechner/pi-coding-agent
+```
+
+**Bắt đầu**: Chạy `pi` trong thư mục dự án bất kỳ. Dùng lệnh `/login` để đăng nhập nhà cung cấp qua gói thuê bao, hoặc khai báo khóa API như `ANTHROPIC_API_KEY` trước khi khởi chạy.
+
+</hfoption>
+
+</hfoptions>
+
+## Cách học khóa này
+
+### Nhịp độ gợi ý
+
+Dự kiến mỗi tuần học một học phần, khoảng 2–3 giờ. Kỹ thuật ngữ cảnh cần thực hành nhiều, vì vậy hãy tự xây dựng các ví dụ thay vì chỉ đọc lướt.
+
+### Hình thức học
+
+Mỗi học phần kết hợp kiến thức nền tảng, mã nguồn có thể chạy, dự án thực hành và một bài trắc nghiệm ngắn.
+
+### Tùy chỉnh lộ trình
+
+Chúng tôi khuyên bạn học theo thứ tự, nhưng bạn có thể chọn lộ trình theo nhu cầu:
+
+- **Chỉ quan tâm đến skill?** Bắt đầu ở Học phần 1, tham khảo MCP khi cần.
+- **Muốn xây plugin cho nhóm?** Bắt đầu ở Học phần 3.
+- **Quan tâm hệ thống nhiều tác nhân?** Bắt đầu ở Học phần 4, rồi quay lại Học phần 1–2 để tra cứu.
+- **Muốn theo ví dụ mã nguồn mở?** Mọi bài đều có ví dụ OpenCode bên cạnh Claude Code và Codex.
+
+## Chứng chỉ
+
+Khóa học có hai cấp chứng chỉ:
+
+### Chứng chỉ Nền tảng Context
+
+Chứng nhận bạn hiểu các khái niệm cốt lõi về kỹ thuật ngữ cảnh. Đạt ít nhất 70% trong các bài trắc nghiệm Học phần 1–2 để nhận chứng chỉ sau khoảng 2–3 tuần. Bạn có thể chia sẻ chứng chỉ; chứng chỉ cũng hiển thị trên hồ sơ Hugging Face.
+
+### Chứng chỉ Kỹ thuật Context
+
+Chứng nhận năng lực kỹ thuật ngữ cảnh trên tất cả lĩnh vực. Đạt ít nhất 70% trong các bài trắc nghiệm Học phần 1–5 và hoàn thành dự án cuối khóa để nhận chứng chỉ sau khoảng 5–8 tuần. Chứng chỉ hiển thị trên hồ sơ Hugging Face cùng phần giới thiệu dự án.
+
+> [!TIP]
+> Dự án cuối khóa sẽ được công bố trong buổi phát trực tiếp của khóa học. [Theo dõi tổ chức Context Course trên Hugging Face](https://huggingface.co/organizations/context-course/share/BcsYJAxCofWDZncivkBzafSjAcuAxOMWua) để nhận thông tin mới.
+
+Cả hai chứng chỉ xác nhận khả năng xây dựng và duy trì skill cho tác nhân, kết nối công cụ bên ngoài qua MCP, thiết kế hệ thống nhiều tác nhân và tối ưu ngữ cảnh để tác nhân hoạt động hiệu quả.
+
+## Cấu trúc khóa học
+
+Mỗi học phần có cấu trúc tương tự: giới thiệu, kiến thức nền tảng, hướng dẫn thực hành, dự án và bài trắc nghiệm. Khóa học cung cấp mẫu khởi đầu và mã có thể sao chép để bạn tập trung vào ý tưởng thay vì phần khung có sẵn.
+
+## Giảng viên
+
+**Ben Burtenshaw** — Kỹ sư ML, Hugging Face
+
+Ben tập trung vào ứng dụng LLM, đặc biệt là hậu huấn luyện và các phương pháp dựa trên tác nhân. Anh dẫn dắt các sáng kiến về thực hành tốt với tác nhân và kỹ thuật ngữ cảnh tại Hugging Face.
+
+**Atin Kumar Singh** — Nhà nghiên cứu ML và kỹ sư sáng lập tại Data Pigeon
+
+Atin nghiên cứu mô hình thế giới và robot tại DARE Lab, UC Davis. Anh là kỹ sư sáng lập tại Data Pigeon, nền tảng sạc xe điện ứng dụng AI. Các mối quan tâm khác của anh gồm ML ứng dụng và hạ tầng cho tác nhân AI.
+
+**Maya Nielan**
+
+Maya đóng góp nội dung Claude Code cho khóa học.
+
+**Ryan Whitehead**
+
+Ryan đóng góp nội dung Claude Code cho khóa học.
+
+## Kết nối cộng đồng
+
+Học cùng nhau sẽ hiệu quả hơn. Hãy tham gia trao đổi:
+
+- **Discord**: [huggingface](https://huggingface.co/join/discord)
+- **Chia sẻ sản phẩm của bạn**: Gắn thẻ #ContextCourse trên mạng xã hội
+- **Báo lỗi**: Tạo issue trên GitHub nếu phát hiện lỗi trong nội dung khóa học
+
+## Bước tiếp theo
+
+Cài đặt ít nhất một tác nhân ở trên, kiểm tra các kiến thức cần có, rồi chuyển sang Học phần 1 để bắt đầu tìm hiểu agent skill.
